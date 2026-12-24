@@ -217,6 +217,101 @@ body {
   font-weight: 700;
 }
 
+/* ==================== 3D 全息交互芯片视窗 ==================== */
+.viewport-3d-wrap {
+  max-width: 1220px;
+  margin: 0 auto 16px;
+  height: 360px;
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(34, 211, 238, 0.42);
+  background: #050914;
+  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.55), inset 0 0 28px rgba(34, 211, 238, 0.08);
+  transition: height 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.viewport-3d-wrap.expanded {
+  height: 600px;
+}
+
+.scene-3d-mount {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.scene-3d-mount:active {
+  cursor: grabbing;
+}
+
+.hud-3d-top-left {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: rgba(7, 11, 20, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 10px;
+  padding: 6px 12px;
+  pointer-events: none;
+  font-size: 12.5px;
+}
+
+.hud-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--neon);
+  box-shadow: 0 0 10px var(--neon);
+  animation: pulseDot 1.6s infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+.hud-tip {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.hud-3d-top-right {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  display: flex;
+  gap: 6px;
+}
+
+.hud-btn {
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(8px);
+  color: var(--text);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.hud-btn:hover {
+  border-color: var(--neon);
+  background: rgba(14, 165, 233, 0.22);
+}
+
+.hud-btn.active {
+  border-color: var(--neon);
+  color: var(--neon);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.3);
+}
+
 /* 主舞台 */
 .stage-wrap {
   max-width: 1220px;

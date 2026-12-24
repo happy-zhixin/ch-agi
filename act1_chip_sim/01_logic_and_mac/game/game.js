@@ -158,6 +158,52 @@
 
   const vfx = new VfxEngine(document.getElementById("vfx-canvas"));
 
+  // 初始化 3D 全息硅片实验室引擎
+  let lab3D = null;
+  const hudTitles = {
+    1: ["3D LIVE · LV.1 创世开关 NAND-4T 封装芯片", "拖拽 360° 旋转 · 滚轮缩放 · 可直接点击 3D 物理开关！"],
+    2: ["3D LIVE · LV.2 8-Bit 行波进位全加器矩阵", "观察 3D 进位火球如何从 Bit 0 多米诺弹射到溢出警报塔！"],
+    3: ["3D LIVE · LV.3 AI 心脏 MAC 乘累加算力塔", "切换 4-bit 看芯片核心缩小省电 · 触发零值跳过亮起翡翠护盾！"],
+    4: ["3D LIVE · BOSS 关 混合精度 Tensor Core 现场", "8-bit 过载冒烟抖动 · 升级 16/24-bit 看金色寄存器模块自动升起！"],
+  };
+
+  function update3DHud(lvl) {
+    const info = hudTitles[lvl] || hudTitles[1];
+    const tEl = document.getElementById("hud-3d-title");
+    const tipEl = document.getElementById("hud-3d-tip");
+    if (tEl) tEl.textContent = info[0];
+    if (tipEl) tipEl.textContent = info[1];
+  }
+
+  if (window.ChipLab3D) {
+    lab3D = new window.ChipLab3D(document.getElementById("scene-3d-mount"), {
+      onToggleL1: (key) => {
+        const btn = document.getElementById(key === "a" ? "l1-sw-a" : "l1-sw-b");
+        if (btn) btn.click();
+      },
+    });
+
+    document.getElementById("btn-3d-reset").addEventListener("click", () => {
+      SFX.playSwitch(1);
+      lab3D.resetCamera();
+    });
+
+    document.getElementById("btn-3d-orbit").addEventListener("click", (e) => {
+      const on = lab3D.toggleAutoOrbit();
+      SFX.playSwitch(on ? 1 : 0);
+      e.currentTarget.classList.toggle("active", on);
+      e.currentTarget.textContent = on ? "🎥 自动巡航" : "🎥 巡航已停";
+    });
+
+    document.getElementById("btn-3d-expand").addEventListener("click", (e) => {
+      const wrap = document.getElementById("viewport-3d-wrap");
+      const expanded = wrap.classList.toggle("expanded");
+      SFX.playSwitch(expanded ? 1 : 0);
+      e.currentTarget.textContent = expanded ? "🗗 还原尺寸" : "⛶ 展开大图";
+      setTimeout(() => lab3D.resize(), 320);
+    });
+  }
+
   // =========================================================================
   // 2. 全局状态、Toast 与通关进度管理
   // =========================================================================
@@ -230,6 +276,13 @@
       tab.classList.add("active");
       document.querySelectorAll(".level-panel").forEach((p) => p.classList.remove("active"));
       document.getElementById(`level-${lvl}`).classList.add("active");
+      update3DHud(lvl);
+      if (lab3D) {
+        lab3D.setLevel(lvl);
+        if (lvl === 2) lab3D.syncLevel2Inputs(l2.a, l2.b);
+        if (lvl === 3) lab3D.syncLevel3Config(l3.features, l3.inputWidth);
+        if (lvl === 4) lab3D.syncLevel4Arch(l4.accWidth);
+      }
     });
   });
 
@@ -261,6 +314,10 @@
     const led = document.getElementById("l1-led-y");
     led.classList.toggle("on", y === 1);
     document.getElementById("l1-out-val").textContent = y;
+
+    if (lab3D) {
+      lab3D.updateLevel1(l1.a, l1.b, y, Boolean(triggerEl));
+    }
 
     if (triggerEl) {
       vfx.spawnBeam(triggerEl, led, y === 1 ? "#22d3ee" : "#fbbf24");
@@ -452,6 +509,8 @@
       btn.classList.toggle("on", val === 1);
       btn.querySelector(".b-val").textContent = val;
     });
+
+    if (lab3D) lab3D.syncLevel2Inputs(l2.a, l2.b);
   }
 
   async function runAdderAnimation() {
@@ -473,6 +532,7 @@
     const ovfLed = document.getElementById("l2-ovf-led");
     ovfLed.classList.remove("alarm");
     document.getElementById("l2-ovf-val").textContent = "0";
+    if (lab3D) lab3D.resetLevel2Visual();
 
     const before = E.getGateCounter();
     const res = E.nBitAdder(E.intToBits(l2.a, 8), E.intToBits(l2.b, 8));
@@ -502,6 +562,7 @@
       document.getElementById("l2-trans-used").textContent = runningNands * 4;
 
       SFX.playPulse(i, step.carryOut === 1);
+      if (lab3D) lab3D.pulseLevel2Bit(i, step.sum, step.carryOut);
 
       if (i < 7 && step.carryOut === 1) {
         vfx.spawnBeam(cell, document.getElementById(`fa-cell-${i + 1}`), "#fbbf24");
@@ -616,8 +677,11 @@
         const f = l3.features[idx];
         document.getElementById(`val-${field}-${idx}`).textContent = f[field];
         document.querySelector(`#feat-card-${idx} code`).textContent = `${f.x} × ${f.w} = ${f.x * f.w}`;
+        if (lab3D) lab3D.syncLevel3Config(l3.features, l3.inputWidth);
       });
     });
+
+    if (lab3D) lab3D.syncLevel3Config(l3.features, l3.inputWidth);
   }
 
   document.getElementById("l3-reset").addEventListener("click", () => {
@@ -632,6 +696,7 @@
       document.querySelectorAll("#l3-width-seg .seg-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       SFX.playSwitch(1);
+      if (lab3D) lab3D.syncLevel3Config(l3.features, l3.inputWidth);
     });
   });
 
@@ -650,6 +715,7 @@
 
     const logBox = document.getElementById("l3-log");
     logBox.innerHTML = "";
+    if (lab3D) lab3D.resetLevel3Run();
     const mac = new E.HardwareMAC(l3.inputWidth, 16, l3.zeroSkip);
 
     // 计算 8-bit 标准无优化的参考基准能耗（4 次 8-bit MAC = 9152 次 NAND）
@@ -668,6 +734,7 @@
       addGlobalNands(info.nandCalls);
 
       vfx.spawnBeam(featCard, nodeIn, info.skipped ? "#34d399" : "#22d3ee");
+      if (lab3D) lab3D.pulseLevel3Step(i, info.accValue, info.skipped);
 
       document.getElementById("mac-cur-in").textContent = `${f.x} × ${f.w}`;
       document.getElementById("mac-cur-in-bits").textContent = `x: ${info.xBits}\nw: ${info.wBits}`;
@@ -739,6 +806,7 @@
 
     const pos = vfx.centerOf(decCard);
     vfx.spawnBurst(pos.x, pos.y, finalScore >= 80 ? "#38bdf8" : "#fbbf24", 24);
+    if (lab3D) lab3D.finishLevel3Decision(finalScore);
 
     l3.doneRun = true;
     markGoalDone("g3-run", "任务 A：成功用纯 NAND 门跑通 AI 神经元推理！");
@@ -785,6 +853,7 @@
       document.querySelectorAll("#l4-acc-seg .seg-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       SFX.playSwitch(1);
+      if (lab3D) lab3D.syncLevel4Arch(l4.accWidth);
     });
   });
 
@@ -828,6 +897,7 @@
 
       SFX.playAlarm();
       vfx.spawnSparks(monitor, 55);
+      if (lab3D) lab3D.triggerLevel4Result(true);
 
       l4.crashed = true;
       markGoalDone("g4-crash", "步骤 1：已亲眼目睹 8-bit 累加器溢出事故！");
@@ -840,6 +910,7 @@
         `恭喜！用 <strong>8-bit 输入乘法 + ${l4.accWidth}-bit 宽累加器</strong>，既保留了低位宽输入的高效率，又彻底消灭了溢出误差——这就是英伟达 GPU Tensor Core 混合精度的核心秘密！`;
 
       vfx.spawnBeam(document.getElementById("l4-run-btn"), monitor, "#34d399");
+      if (lab3D) lab3D.triggerLevel4Result(false);
 
       if (expected > 255) {
         l4.fixed = true;

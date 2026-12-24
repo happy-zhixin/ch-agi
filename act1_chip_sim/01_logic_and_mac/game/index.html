@@ -57,6 +57,21 @@
     </button>
   </nav>
 
+  <!-- 3D 全息硅片实时交互实验室 -->
+  <section class="viewport-3d-wrap" id="viewport-3d-wrap">
+    <div id="scene-3d-mount" class="scene-3d-mount"></div>
+    <div class="hud-3d-top-left">
+      <span class="hud-dot"></span>
+      <strong id="hud-3d-title">3D LIVE · LV.1 创世开关 NAND 芯片</strong>
+      <span class="hud-tip" id="hud-3d-tip">拖拽 360° 旋转 · 滚轮缩放 · 可直接点击 3D 物理开关！</span>
+    </div>
+    <div class="hud-3d-top-right">
+      <button class="hud-btn" id="btn-3d-reset" title="复位当前关卡最佳视角">🔄 复位视角</button>
+      <button class="hud-btn active" id="btn-3d-orbit" title="切换缓慢环绕巡航镜头">🎥 自动巡航</button>
+      <button class="hud-btn" id="btn-3d-expand" title="切换超大 3D 沉浸视窗">⛶ 展开大图</button>
+    </div>
+  </section>
+
   <!-- 主舞台容器 -->
   <main class="stage-wrap" id="stage-wrap">
 
@@ -439,8 +454,10 @@
   <!-- 浮动通关提示 Toast -->
   <div class="toast-container" id="toast-container"></div>
 
+  <script src="vendor/three.min.js"></script>
   <script src="nand_engine.js"></script>
   <script src="sound_fx.js"></script>
+  <script src="scene3d.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

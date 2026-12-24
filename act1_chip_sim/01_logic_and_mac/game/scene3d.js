@@ -1,17 +1,14 @@
 /**
- * 硅基创世纪 · 3D 交互式 AI 芯片实验室渲染引擎 (基于本地离线 Three.js)
- * 支持 360° 阻尼旋转、缩放、Raycaster 3D 点击交互、3D 电流脉冲球、物理火花粒子
- * 以及 LV.1 ~ LV.4 四个实时联动的立体芯片硬件实景！
+ * 硅基创世纪 2.0 · 3D 街机交互芯片实验室渲染引擎
+ * - 所有 3D 芯片/炮塔头顶配备高清 3D 悬浮数字与中文标牌（一眼秒懂！）
+ * - 支持直接鼠标点击 3D 开关（LV.1）与 3D 能量炮塔（LV.2）
+ * - 支持 3D 粗壮激光炮束、满 2 进 1 金色进位火球、芯片过热红闪与 16-bit 寄存器升起组装！
  */
 (function (global) {
-  if (!global.THREE) {
-    console.warn("Three.js not loaded, 3D stage disabled.");
-    return;
-  }
-
+  if (!global.THREE) return;
   const THREE = global.THREE;
 
-  // 程序化生成芯片表面高清激光雕刻贴图
+  // 高清芯片顶面贴图
   function makeChipTexture(title, subtitle, accent = "#38bdf8", bg = "#0b1220") {
     const canvas = document.createElement("canvas");
     canvas.width = 512;
@@ -21,7 +18,6 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 512, 512);
 
-    // 细腻拉丝微纹理
     ctx.strokeStyle = "rgba(255,255,255,0.035)";
     ctx.lineWidth = 2;
     for (let y = 0; y < 512; y += 8) {
@@ -31,7 +27,6 @@
       ctx.stroke();
     }
 
-    // 芯片外框和定位圆点（Pin 1 标识）
     ctx.strokeStyle = accent;
     ctx.lineWidth = 10;
     ctx.strokeRect(24, 24, 464, 464);
@@ -41,39 +36,31 @@
     ctx.arc(68, 68, 14, 0, Math.PI * 2);
     ctx.fill();
 
-    // 内部电路装饰线
-    ctx.strokeStyle = "rgba(56,189,248,0.22)";
-    ctx.lineWidth = 4;
-    ctx.strokeRect(56, 56, 400, 400);
-
-    // 激光铭文
     ctx.fillStyle = "#f8fafc";
-    ctx.font = "bold 74px Consolas, monospace";
+    ctx.font = "bold 76px Consolas, monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(title, 256, 228);
+    ctx.fillText(title, 256, 224);
 
     ctx.fillStyle = accent;
     ctx.font = "bold 36px Segoe UI, sans-serif";
-    ctx.fillText(subtitle, 256, 316);
+    ctx.fillText(subtitle, 256, 318);
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.anisotropy = 4;
     return tex;
   }
 
-  // 程序化生成 PCB 主板铜箔网格贴图
+  // PCB 主板纹理
   function makePcbTexture() {
     const canvas = document.createElement("canvas");
     canvas.width = 1024;
     canvas.height = 1024;
     const ctx = canvas.getContext("2d");
-
     ctx.fillStyle = "#060d18";
     ctx.fillRect(0, 0, 1024, 1024);
 
-    // 细网格
-    ctx.strokeStyle = "rgba(34, 211, 238, 0.08)";
+    ctx.strokeStyle = "rgba(34, 211, 238, 0.085)";
     ctx.lineWidth = 1.5;
     for (let i = 0; i <= 1024; i += 32) {
       ctx.beginPath();
@@ -86,40 +73,81 @@
       ctx.stroke();
     }
 
-    // 粗装饰走线
     ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
     ctx.lineWidth = 3;
-    for (let k = 0; k < 28; k++) {
-      const x = (k * 97) % 900 + 60;
-      const y = (k * 173) % 900 + 60;
+    for (let k = 0; k < 24; k++) {
+      const x = (k * 107) % 880 + 60;
+      const y = (k * 179) % 880 + 60;
       ctx.beginPath();
       ctx.moveTo(x, y);
-      ctx.lineTo(x + 80, y);
-      ctx.lineTo(x + 120, y + 40);
+      ctx.lineTo(x + 75, y);
+      ctx.lineTo(x + 115, y + 36);
       ctx.stroke();
-      ctx.fillStyle = "rgba(251, 191, 36, 0.35)";
-      ctx.beginPath();
-      ctx.arc(x, y, 5, 0, Math.PI * 2);
-      ctx.fill();
     }
 
     const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
     tex.anisotropy = 4;
     return tex;
   }
 
-  // 创建带金色弯折引脚的 3D 芯片封装
+  // 3D 悬浮高清标签 Sprite（始终面向摄像机，让玩家一眼秒懂每个部件！）
+  function createFloatingSprite(mainText, subText = "", borderColor = "#22d3ee", widthScale = 2.6, heightScale = 1.15) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 224;
+    const ctx = canvas.getContext("2d");
+    const texture = new THREE.CanvasTexture(canvas);
+
+    function draw(text, sub, color) {
+      ctx.clearRect(0, 0, 512, 224);
+      // 圆角胶囊背景
+      ctx.fillStyle = "rgba(7, 13, 28, 0.88)";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 8;
+      const r = 34;
+      ctx.beginPath();
+      ctx.moveTo(14 + r, 14);
+      ctx.lineTo(498 - r, 14);
+      ctx.quadraticCurveTo(498, 14, 498, 14 + r);
+      ctx.lineTo(498, 210 - r);
+      ctx.quadraticCurveTo(498, 210, 498 - r, 210);
+      ctx.lineTo(14 + r, 210);
+      ctx.quadraticCurveTo(14, 210, 14, 210 - r);
+      ctx.lineTo(14, 14 + r);
+      ctx.quadraticCurveTo(14, 14, 14 + r, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if (sub) {
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 78px Consolas, 'Microsoft YaHei', sans-serif";
+        ctx.fillText(text, 256, 86);
+        ctx.fillStyle = color;
+        ctx.font = "bold 40px 'Microsoft YaHei', sans-serif";
+        ctx.fillText(sub, 256, 162);
+      } else {
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 88px Consolas, 'Microsoft YaHei', sans-serif";
+        ctx.fillText(text, 256, 114);
+      }
+      texture.needsUpdate = true;
+    }
+
+    draw(mainText, subText, borderColor);
+    const mat = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(widthScale, heightScale, 1);
+    sprite.renderOrder = 20;
+    return { sprite, update: draw };
+  }
+
   function createPackagedChip({ w = 2.6, h = 0.65, d = 2.6, pinsPerSide = 4, title = "CHIP", sub = "SILICON", accent = "#38bdf8" }) {
     const group = new THREE.Group();
-
     const topTex = makeChipTexture(title, sub, accent);
-    const bodyMatSide = new THREE.MeshStandardMaterial({
-      color: 0x111a2c,
-      metalness: 0.55,
-      roughness: 0.35,
-    });
+    const bodyMatSide = new THREE.MeshStandardMaterial({ color: 0x111a2c, metalness: 0.55, roughness: 0.35 });
     const bodyMatTop = new THREE.MeshStandardMaterial({
       map: topTex,
       metalness: 0.35,
@@ -127,54 +155,37 @@
       emissive: new THREE.Color(accent),
       emissiveIntensity: 0.08,
     });
-
-    const materials = [bodyMatSide, bodyMatSide, bodyMatTop, bodyMatSide, bodyMatSide, bodyMatSide];
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), materials);
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      [bodyMatSide, bodyMatSide, bodyMatTop, bodyMatSide, bodyMatSide, bodyMatSide]
+    );
     body.position.y = h / 2 + 0.15;
     body.castShadow = true;
-    body.receiveShadow = true;
     group.add(body);
 
-    // 底部发光边缘
-    const glowMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(accent),
-      transparent: true,
-      opacity: 0.4,
-    });
-    const glowBase = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.08, d + 0.1), glowMat);
+    const glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(accent), transparent: true, opacity: 0.45 });
+    const glowBase = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, 0.09, d + 0.12), glowMat);
     glowBase.position.y = 0.12;
     group.add(glowBase);
 
-    // 金色引脚
-    const pinMat = new THREE.MeshStandardMaterial({
-      color: 0xf5b942,
-      metalness: 0.9,
-      roughness: 0.22,
-    });
-    const pinGeo = new THREE.BoxGeometry(0.14, 0.22, 0.34);
+    const pinMat = new THREE.MeshStandardMaterial({ color: 0xf5b942, metalness: 0.9, roughness: 0.22 });
+    const pinGeoFB = new THREE.BoxGeometry(0.14, 0.22, 0.34);
+    const pinGeoLR = new THREE.BoxGeometry(0.34, 0.22, 0.14);
 
     for (let i = 0; i < pinsPerSide; i++) {
-      const ratio = pinsPerSide === 1 ? 0 : (i / (pinsPerSide - 1) - 0.5);
-      const offsetX = ratio * (w * 0.72);
-      const offsetZ = ratio * (d * 0.72);
+      const ratio = pinsPerSide === 1 ? 0 : i / (pinsPerSide - 1) - 0.5;
+      const ox = ratio * (w * 0.72);
+      const oz = ratio * (d * 0.72);
 
-      // 前后排引脚
-      const pFront = new THREE.Mesh(pinGeo, pinMat);
-      pFront.position.set(offsetX, 0.14, d / 2 + 0.12);
-      group.add(pFront);
-
-      const pBack = new THREE.Mesh(pinGeo, pinMat);
-      pBack.position.set(offsetX, 0.14, -d / 2 - 0.12);
-      group.add(pBack);
-
-      // 左右排引脚
-      const pLeft = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.14), pinMat);
-      pLeft.position.set(-w / 2 - 0.12, 0.14, offsetZ);
-      group.add(pLeft);
-
-      const pRight = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.14), pinMat);
-      pRight.position.set(w / 2 + 0.12, 0.14, offsetZ);
-      group.add(pRight);
+      const pf = new THREE.Mesh(pinGeoFB, pinMat);
+      pf.position.set(ox, 0.14, d / 2 + 0.12);
+      const pb = new THREE.Mesh(pinGeoFB, pinMat);
+      pb.position.set(ox, 0.14, -d / 2 - 0.12);
+      const pl = new THREE.Mesh(pinGeoLR, pinMat);
+      pl.position.set(-w / 2 - 0.12, 0.14, oz);
+      const pr = new THREE.Mesh(pinGeoLR, pinMat);
+      pr.position.set(w / 2 + 0.12, 0.14, oz);
+      group.add(pf, pb, pl, pr);
     }
 
     return { group, body, bodyMatTop, glowMat };
@@ -187,17 +198,16 @@
       this.currentLevel = 1;
       this.clock = new THREE.Clock();
 
-      // 相机轨道参数（带平滑阻尼）
       this.orbit = {
-        theta: 0.42,
+        theta: 0.3,
         phi: 0.96,
-        radius: 15.5,
-        targetTheta: 0.42,
+        radius: 15.2,
+        targetTheta: 0.3,
         targetPhi: 0.96,
-        targetRadius: 15.5,
-        targetLook: new THREE.Vector3(0, 0.9, 0),
-        look: new THREE.Vector3(0, 0.9, 0),
-        autoOrbit: true,
+        targetRadius: 15.2,
+        targetLook: new THREE.Vector3(0, 1.1, 0),
+        look: new THREE.Vector3(0, 1.1, 0),
+        autoOrbit: false, // 默认稳定正面视角，方便直接点击 3D 炮塔/开关，随时可一键开启自动巡航
         dragging: false,
         lastX: 0,
         lastY: 0,
@@ -206,15 +216,16 @@
 
       this.pulses = [];
       this.sparks = [];
-      this.clickables = [];
+      this.lasers = [];
+      this.clickables = { 1: [], 2: [] };
       this.shakeTime = 0;
 
       this.initRenderer();
       this.initEnvironment();
       this.buildLevel1();
-      this.buildLevel2();
-      this.buildLevel3();
-      this.buildLevel4();
+      this.buildLevel2Cannon();
+      this.buildLevel3Adder();
+      this.buildLevel4BossMac();
       this.setLevel(1);
       this.bindInteractions();
       this.animate();
@@ -222,65 +233,53 @@
 
     initRenderer() {
       const w = this.container.clientWidth || 900;
-      const h = this.container.clientHeight || 380;
+      const h = this.container.clientHeight || 360;
 
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(0x050914);
-      this.scene.fog = new THREE.FogExp2(0x050914, 0.022);
+      this.scene.fog = new THREE.FogExp2(0x050914, 0.02);
 
       this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 120);
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      this.renderer = new THREE.WebGLRenderer({ antialias: true });
       this.renderer.setSize(w, h);
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      this.renderer.shadowMap.enabled = true;
-      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.18;
+      this.renderer.toneMappingExposure = 1.2;
 
       this.container.appendChild(this.renderer.domElement);
-
       this.raycaster = new THREE.Raycaster();
       this.pointer = new THREE.Vector2();
-
       window.addEventListener("resize", () => this.resize());
     }
 
     resize() {
       if (!this.container) return;
       const w = this.container.clientWidth || 900;
-      const h = this.container.clientHeight || 380;
+      const h = this.container.clientHeight || 360;
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
     }
 
     initEnvironment() {
-      // 主环境光与多色赛博补光
-      this.scene.add(new THREE.AmbientLight(0x88b4e6, 0.68));
-
+      this.scene.add(new THREE.AmbientLight(0x88b4e6, 0.72));
       const dirLight = new THREE.DirectionalLight(0xe0f2fe, 1.05);
       dirLight.position.set(8, 16, 10);
-      dirLight.castShadow = true;
-      dirLight.shadow.mapSize.width = 1024;
-      dirLight.shadow.mapSize.height = 1024;
       this.scene.add(dirLight);
 
-      const cyanLight = new THREE.PointLight(0x22d3ee, 2.2, 32);
+      const cyanLight = new THREE.PointLight(0x22d3ee, 2.2, 34);
       cyanLight.position.set(-7, 6, 5);
       this.scene.add(cyanLight);
 
-      const purpleLight = new THREE.PointLight(0xa78bfa, 1.6, 30);
+      const purpleLight = new THREE.PointLight(0xa78bfa, 1.6, 32);
       purpleLight.position.set(8, 5, -6);
       this.scene.add(purpleLight);
 
-      // 动态事件灯光（用于脉冲闪耀/警报红光）
-      this.eventLight = new THREE.PointLight(0x22d3ee, 0, 22);
-      this.eventLight.position.set(0, 3.8, 1.5);
+      this.eventLight = new THREE.PointLight(0x22d3ee, 0, 24);
+      this.eventLight.position.set(0, 4, 1.5);
       this.scene.add(this.eventLight);
 
-      // 3D PCB 硅基主板底座
       const pcbTex = makePcbTexture();
-      const boardGeo = new THREE.BoxGeometry(18.5, 0.42, 10.2);
       const boardMats = [
         new THREE.MeshStandardMaterial({ color: 0x0f1d33, metalness: 0.7, roughness: 0.35 }),
         new THREE.MeshStandardMaterial({ color: 0x0f1d33, metalness: 0.7, roughness: 0.35 }),
@@ -289,70 +288,40 @@
         new THREE.MeshStandardMaterial({ color: 0x0f1d33, metalness: 0.7, roughness: 0.35 }),
         new THREE.MeshStandardMaterial({ color: 0x0f1d33, metalness: 0.7, roughness: 0.35 }),
       ];
-      this.board = new THREE.Mesh(boardGeo, boardMats);
-      this.board.position.y = -0.21;
-      this.board.receiveShadow = true;
-      this.scene.add(this.board);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(18.5, 0.42, 10.2), boardMats);
+      board.position.y = -0.21;
+      this.scene.add(board);
 
-      // 主板外圈霓虹金属包边
-      const rimGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(18.62, 0.46, 10.32));
-      const rimMat = new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.5 });
-      const rim = new THREE.LineSegments(rimGeo, rimMat);
+      const rim = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(18.6, 0.46, 10.3)),
+        new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.5 })
+      );
       rim.position.y = -0.21;
       this.scene.add(rim);
 
-      // 四角金色固定铜柱
-      const boltGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.25, 16);
-      const boltMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9, roughness: 0.2 });
-      [
-        [-8.6, 0.08, -4.5],
-        [8.6, 0.08, -4.5],
-        [-8.6, 0.08, 4.5],
-        [8.6, 0.08, 4.5],
-      ].forEach(([x, y, z]) => {
-        const bolt = new THREE.Mesh(boltGeo, boltMat);
-        bolt.position.set(x, y, z);
-        this.scene.add(bolt);
-      });
-
-      // 悬浮背景数据星尘
       const starGeo = new THREE.BufferGeometry();
-      const starCount = 180;
-      const positions = new Float32Array(starCount * 3);
-      for (let i = 0; i < starCount; i++) {
-        positions[i * 3] = (Math.random() - 0.5) * 42;
-        positions[i * 3 + 1] = Math.random() * 14 - 1;
-        positions[i * 3 + 2] = (Math.random() - 0.5) * 32;
+      const pos = new Float32Array(160 * 3);
+      for (let i = 0; i < 160; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 40;
+        pos[i * 3 + 1] = Math.random() * 14 - 1;
+        pos[i * 3 + 2] = (Math.random() - 0.5) * 30;
       }
-      starGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-      const starMat = new THREE.PointsMaterial({
-        color: 0x38bdf8,
-        size: 0.09,
-        transparent: true,
-        opacity: 0.55,
-      });
-      this.starField = new THREE.Points(starGeo, starMat);
+      starGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      this.starField = new THREE.Points(
+        starGeo,
+        new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.09, transparent: true, opacity: 0.5 })
+      );
       this.scene.add(this.starField);
 
-      // 四个关卡的 3D 场景分组
-      this.groups = {
-        1: new THREE.Group(),
-        2: new THREE.Group(),
-        3: new THREE.Group(),
-        4: new THREE.Group(),
-      };
+      this.groups = { 1: new THREE.Group(), 2: new THREE.Group(), 3: new THREE.Group(), 4: new THREE.Group() };
       Object.values(this.groups).forEach((g) => {
         g.visible = false;
         this.scene.add(g);
       });
     }
 
-    // -----------------------------------------------------------------------
-    // 辅助：创建 3D 发光弯曲导线管道
-    // -----------------------------------------------------------------------
     createWire(points, color = 0x334155) {
       const curve = new THREE.CatmullRomCurve3(points);
-      const geo = new THREE.TubeGeometry(curve, 24, 0.085, 8, false);
       const mat = new THREE.MeshStandardMaterial({
         color,
         emissive: color,
@@ -360,41 +329,46 @@
         metalness: 0.4,
         roughness: 0.3,
       });
-      const mesh = new THREE.Mesh(geo, mat);
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 22, 0.09, 8, false), mat);
       return { mesh, mat, curve };
     }
 
-    // 发射 3D 发光脉冲球沿曲线高速流动
-    spawnPulseAlongCurve(curve, color = 0x22d3ee, duration = 0.45) {
+    spawnPulseAlongCurve(curve, color = 0x22d3ee, duration = 0.4) {
       const sphere = new THREE.Mesh(
-        new THREE.SphereGeometry(0.22, 14, 14),
+        new THREE.SphereGeometry(0.26, 14, 14),
         new THREE.MeshBasicMaterial({ color })
       );
       const halo = new THREE.Mesh(
-        new THREE.SphereGeometry(0.36, 12, 12),
+        new THREE.SphereGeometry(0.44, 12, 12),
         new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35 })
       );
       sphere.add(halo);
       this.scene.add(sphere);
-
-      this.pulses.push({
-        mesh: sphere,
-        curve,
-        t: 0,
-        duration,
-      });
+      this.pulses.push({ mesh: sphere, curve, t: 0, duration });
     }
 
-    // 在 3D 空间喷射物理重力火花或烟花粒子
-    spawn3DSparks(origin, colorList = [0xfb7185, 0xfbbf24, 0xffffff], count = 48, power = 0.24) {
-      const geo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+    // 发射 3D 粗壮激光束（从起点射向终点）
+    spawnLaserBeam(fromVec, toVec, color = 0x22d3ee, duration = 0.42) {
+      const dir = new THREE.Vector3().subVectors(toVec, fromVec);
+      const len = dir.length();
+      const geo = new THREE.CylinderGeometry(0.14, 0.14, len, 12);
+      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 });
+      const beam = new THREE.Mesh(geo, mat);
+
+      beam.position.copy(fromVec).addScaledVector(dir, 0.5);
+      beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      this.scene.add(beam);
+      this.lasers.push({ mesh: beam, mat, life: duration, maxLife: duration });
+    }
+
+    spawn3DSparks(origin, colorList = [0xfb7185, 0xfbbf24, 0xffffff], count = 48, power = 0.26) {
+      const geo = new THREE.BoxGeometry(0.16, 0.16, 0.16);
       for (let i = 0; i < count; i++) {
-        const col = colorList[i % colorList.length];
-        const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col }));
+        const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: colorList[i % colorList.length] }));
         mesh.position.copy(origin);
         const angle = Math.random() * Math.PI * 2;
         const up = 0.08 + Math.random() * power;
-        const spd = 0.04 + Math.random() * power * 0.85;
+        const spd = 0.05 + Math.random() * power * 0.9;
         this.scene.add(mesh);
         this.sparks.push({
           mesh,
@@ -402,31 +376,30 @@
           vy: up,
           vz: Math.sin(angle) * spd,
           life: 1.0,
-          decay: 0.014 + Math.random() * 0.014,
+          decay: 0.015 + Math.random() * 0.015,
         });
       }
     }
 
     // =======================================================================
-    // LEVEL 1: 3D 创世开关 NAND 芯片台（支持直接点击 3D 开关！）
+    // LV.1: 3D 创世开关 NAND（带高清头顶浮标）
     // =======================================================================
     buildLevel1() {
       const g = this.groups[1];
 
-      const make3DSwitch = (x, z, label, key) => {
+      const makeSwitch = (x, z, title, key) => {
         const swGroup = new THREE.Group();
         swGroup.position.set(x, 0, z);
 
         const base = new THREE.Mesh(
-          new THREE.BoxGeometry(1.7, 0.35, 1.4),
+          new THREE.BoxGeometry(1.8, 0.36, 1.5),
           new THREE.MeshStandardMaterial({ color: 0x162238, metalness: 0.6, roughness: 0.35 })
         );
         base.position.y = 0.18;
         base.userData = { action: "toggleL1", key };
+        this.clickables[1].push(base);
         swGroup.add(base);
-        this.clickables.push(base);
 
-        // 拨杆枢轴
         const pivot = new THREE.Group();
         pivot.position.set(0, 0.36, 0);
         const lever = new THREE.Mesh(
@@ -435,74 +408,48 @@
         );
         lever.position.y = 0.52;
         lever.userData = { action: "toggleL1", key };
-        this.clickables.push(lever);
+        this.clickables[1].push(lever);
 
-        const capMat = new THREE.MeshStandardMaterial({
-          color: 0x475569,
-          emissive: 0x1e293b,
-          emissiveIntensity: 0.3,
-        });
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 16), capMat);
+        const capMat = new THREE.MeshStandardMaterial({ color: 0x475569, emissive: 0x1e293b, emissiveIntensity: 0.3 });
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), capMat);
         cap.position.y = 1.08;
         cap.userData = { action: "toggleL1", key };
-        this.clickables.push(cap);
+        this.clickables[1].push(cap);
 
         pivot.add(lever, cap);
-        pivot.rotation.z = 0.45; // OFF 倾斜角
+        pivot.rotation.z = 0.45;
         swGroup.add(pivot);
 
-        // 状态灯环
         const ringMat = new THREE.MeshBasicMaterial({ color: 0x334155 });
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.06, 10, 24), ringMat);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.06, 10, 24), ringMat);
         ring.rotation.x = Math.PI / 2;
         ring.position.y = 0.37;
         swGroup.add(ring);
 
+        const label = createFloatingSprite(`${title} = 0`, "点击切换", "#64748b", 2.1, 0.92);
+        label.sprite.position.set(0, 2.2, 0);
+        swGroup.add(label.sprite);
+
         g.add(swGroup);
-        return { group: swGroup, pivot, capMat, ringMat };
+        return { pivot, capMat, ringMat, label, title };
       };
 
-      const swA = make3DSwitch(-5.8, -1.8, "A", "a");
-      const swB = make3DSwitch(-5.8, 1.8, "B", "b");
+      const swA = makeSwitch(-5.6, -1.9, "输入 A", "a");
+      const swB = makeSwitch(-5.6, 1.9, "输入 B", "b");
 
-      // 中央 3D NAND 芯片封装
       const nandChip = createPackagedChip({
         w: 3.1,
         h: 0.85,
         d: 3.1,
         pinsPerSide: 5,
         title: "NAND",
-        sub: "4 TRANSISTORS",
+        sub: "4 晶体管开关",
         accent: "#22d3ee",
       });
       g.add(nandChip.group);
 
-      // 芯片上方 4 颗悬浮透明晶体管能量核
-      const transistors = [];
-      const tOffsets = [
-        [-0.55, 1.35, -0.55],
-        [0.55, 1.35, -0.55],
-        [-0.55, 1.35, 0.55],
-        [0.55, 1.35, 0.55],
-      ];
-      tOffsets.forEach(([tx, ty, tz]) => {
-        const tm = new THREE.MeshStandardMaterial({
-          color: 0x38bdf8,
-          emissive: 0x22d3ee,
-          emissiveIntensity: 0.8,
-          metalness: 0.3,
-          roughness: 0.2,
-        });
-        const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), tm);
-        orb.position.set(tx, ty, tz);
-        g.add(orb);
-        transistors.push({ mesh: orb, mat: tm });
-      });
-
-      // 右侧输出能量核心球 + 陀螺双光环
       const outGroup = new THREE.Group();
-      outGroup.position.set(5.8, 0, 0);
-
+      outGroup.position.set(5.6, 0, 0);
       const pedestal = new THREE.Mesh(
         new THREE.CylinderGeometry(1.15, 1.4, 0.45, 24),
         new THREE.MeshStandardMaterial({ color: 0x162238, metalness: 0.7, roughness: 0.3 })
@@ -515,76 +462,53 @@
         emissive: 0x22d3ee,
         emissiveIntensity: 1.4,
         roughness: 0.15,
-        metalness: 0.2,
       });
       const coreBall = new THREE.Mesh(new THREE.IcosahedronGeometry(0.88, 2), coreMat);
       coreBall.position.y = 1.65;
       outGroup.add(coreBall);
 
-      const ringMat1 = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.85 });
-      const gyro1 = new THREE.Mesh(new THREE.TorusGeometry(1.28, 0.055, 12, 42), ringMat1);
+      const gyro1 = new THREE.Mesh(
+        new THREE.TorusGeometry(1.28, 0.055, 12, 42),
+        new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.85 })
+      );
       gyro1.position.y = 1.65;
       outGroup.add(gyro1);
 
-      const ringMat2 = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.65 });
-      const gyro2 = new THREE.Mesh(new THREE.TorusGeometry(1.48, 0.04, 12, 42), ringMat2);
-      gyro2.position.y = 1.65;
-      outGroup.add(gyro2);
+      const outLabel = createFloatingSprite("输出 Y = 1", "高电平通电!", "#22d3ee", 2.5, 1.08);
+      outLabel.sprite.position.set(0, 3.35, 0);
+      outGroup.add(outLabel.sprite);
 
       g.add(outGroup);
 
-      // 3D 导线
       const wireA = this.createWire([
-        new THREE.Vector3(-4.9, 0.22, -1.8),
-        new THREE.Vector3(-3.2, 0.22, -1.8),
-        new THREE.Vector3(-2.3, 0.22, -0.7),
+        new THREE.Vector3(-4.7, 0.22, -1.9),
+        new THREE.Vector3(-3.0, 0.22, -1.9),
         new THREE.Vector3(-1.6, 0.22, -0.7),
       ]);
       const wireB = this.createWire([
-        new THREE.Vector3(-4.9, 0.22, 1.8),
-        new THREE.Vector3(-3.2, 0.22, 1.8),
-        new THREE.Vector3(-2.3, 0.22, 0.7),
+        new THREE.Vector3(-4.7, 0.22, 1.9),
+        new THREE.Vector3(-3.0, 0.22, 1.9),
         new THREE.Vector3(-1.6, 0.22, 0.7),
       ]);
       const wireY = this.createWire(
-        [
-          new THREE.Vector3(1.6, 0.22, 0),
-          new THREE.Vector3(3.6, 0.22, 0),
-          new THREE.Vector3(4.9, 0.22, 0),
-        ],
+        [new THREE.Vector3(1.6, 0.22, 0), new THREE.Vector3(4.6, 0.22, 0)],
         0x22d3ee
       );
       g.add(wireA.mesh, wireB.mesh, wireY.mesh);
 
-      this.l1Objs = {
-        swA,
-        swB,
-        wireA,
-        wireB,
-        wireY,
-        nandChip,
-        transistors,
-        coreBall,
-        coreMat,
-        gyro1,
-        gyro2,
-        ringMat1,
-        ringMat2,
-        yOn: true,
-      };
+      this.l1Objs = { swA, swB, wireA, wireB, wireY, coreBall, coreMat, gyro1, outLabel, yOn: true };
     }
 
     updateLevel1(a, b, y, animate = true) {
       const o = this.l1Objs;
       o.yOn = y === 1;
-
-      // 拨杆翻转与底座灯光
       const setSw = (sw, val) => {
         sw.pivot.rotation.z = val === 1 ? -0.45 : 0.45;
         sw.capMat.color.setHex(val === 1 ? 0x22d3ee : 0x475569);
         sw.capMat.emissive.setHex(val === 1 ? 0x22d3ee : 0x0f172a);
-        sw.capMat.emissiveIntensity = val === 1 ? 1.1 : 0.2;
+        sw.capMat.emissiveIntensity = val === 1 ? 1.2 : 0.2;
         sw.ringMat.color.setHex(val === 1 ? 0x22d3ee : 0x334155);
+        sw.label.update(`${sw.title} = ${val}`, val === 1 ? "已通电 ⚡" : "点击切换", val === 1 ? "#22d3ee" : "#64748b");
       };
       setSw(o.swA, a);
       setSw(o.swB, b);
@@ -598,93 +522,198 @@
       setWire(o.wireB, b === 1);
       setWire(o.wireY, y === 1);
 
-      // 核心球点亮状态
       o.coreMat.color.setHex(y === 1 ? 0x67e8f9 : 0x1e293b);
       o.coreMat.emissive.setHex(y === 1 ? 0x22d3ee : 0x090f1c);
       o.coreMat.emissiveIntensity = y === 1 ? 1.6 : 0.15;
-      o.ringMat1.color.setHex(y === 1 ? 0x22d3ee : 0x334155);
-      o.ringMat2.opacity = y === 1 ? 0.75 : 0.18;
+      o.outLabel.update(`输出 Y = ${y}`, y === 1 ? "高电平通电!" : "全1熄灭!", y === 1 ? "#22d3ee" : "#fbbf24");
 
       if (animate && this.currentLevel === 1) {
         if (a === 1) this.spawnPulseAlongCurve(o.wireA.curve, 0x22d3ee, 0.35);
         if (b === 1) this.spawnPulseAlongCurve(o.wireB.curve, 0x22d3ee, 0.35);
         setTimeout(() => {
-          if (this.currentLevel === 1) {
-            this.spawnPulseAlongCurve(o.wireY.curve, y === 1 ? 0x22d3ee : 0xfbbf24, 0.35);
-          }
-        }, 160);
+          if (this.currentLevel === 1) this.spawnPulseAlongCurve(o.wireY.curve, y === 1 ? 0x22d3ee : 0xfbbf24, 0.35);
+        }, 150);
       }
     }
 
     // =======================================================================
-    // LEVEL 2: 3D 8-Bit 行波进位全加器矩阵 + 溢出警报塔
+    // LV.2: 全新街机小游戏 — 3D 二进制能量炮（8 / 4 / 2 / 1 轰碎目标靶！）
     // =======================================================================
-    buildLevel2() {
+    buildLevel2Cannon() {
       const g = this.groups[2];
+      const towers = [];
+      const weights = [8, 4, 2, 1];
+      const xPositions = [-5.1, -1.7, 1.7, 5.1];
+
+      weights.forEach((weight, idx) => {
+        const bitIndex = 3 - idx; // 8->bit3, 4->bit2, 2->bit1, 1->bit0
+        const x = xPositions[idx];
+        const tGroup = new THREE.Group();
+        tGroup.position.set(x, 0, 2.1);
+
+        const base = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.05, 1.25, 0.5, 20),
+          new THREE.MeshStandardMaterial({ color: 0x162238, metalness: 0.7, roughness: 0.3 })
+        );
+        base.position.y = 0.25;
+        base.userData = { action: "toggleCannonBit", bitIndex };
+        this.clickables[2].push(base);
+        tGroup.add(base);
+
+        const barrelMat = new THREE.MeshStandardMaterial({
+          color: 0x334155,
+          emissive: 0x0f172a,
+          emissiveIntensity: 0.25,
+          metalness: 0.5,
+          roughness: 0.25,
+        });
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.55, 1.9, 16), barrelMat);
+        barrel.position.set(0, 1.35, -0.15);
+        barrel.rotation.x = -0.35; // 炮口对准前方靶心！
+        barrel.userData = { action: "toggleCannonBit", bitIndex };
+        this.clickables[2].push(barrel);
+        tGroup.add(barrel);
+
+        const orbMat = new THREE.MeshBasicMaterial({ color: 0x475569 });
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16), orbMat);
+        orb.position.set(0, 2.3, -0.5);
+        orb.userData = { action: "toggleCannonBit", bitIndex };
+        this.clickables[2].push(orb);
+        tGroup.add(orb);
+
+        const label = createFloatingSprite(`+${weight}`, "关 (0)", "#64748b", 2.0, 0.92);
+        label.sprite.position.set(0, 3.35, -0.4);
+        tGroup.add(label.sprite);
+
+        g.add(tGroup);
+        towers.push({
+          bitIndex,
+          weight,
+          muzzlePos: new THREE.Vector3(x, 2.3, 1.6),
+          barrelMat,
+          orbMat,
+          orb,
+          label,
+          active: false,
+        });
+      });
+
+      // 前方悬浮旋转的 3D 护盾目标核心
+      const targetGroup = new THREE.Group();
+      targetGroup.position.set(0, 2.4, -3.2);
+
+      const targetMat = new THREE.MeshStandardMaterial({
+        color: 0xfb7185,
+        emissive: 0xe11d48,
+        emissiveIntensity: 1.0,
+        metalness: 0.35,
+        roughness: 0.2,
+      });
+      const targetCore = new THREE.Mesh(new THREE.IcosahedronGeometry(1.18, 1), targetMat);
+      targetGroup.add(targetCore);
+
+      const shieldWire = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(1.58, 1),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, wireframe: true, transparent: true, opacity: 0.6 })
+      );
+      targetGroup.add(shieldWire);
+
+      const targetLabel = createFloatingSprite("🎯 13", "护盾目标值", "#fb7185", 2.75, 1.2);
+      targetLabel.sprite.position.set(0, 2.35, 0);
+      targetGroup.add(targetLabel.sprite);
+
+      g.add(targetGroup);
+
+      this.l2Cannon = { towers, targetGroup, targetCore, targetMat, shieldWire, targetLabel };
+    }
+
+    syncLevel2Cannon(bitsVal, targetVal) {
+      const o = this.l2Cannon;
+      o.towers.forEach((t) => {
+        const on = ((bitsVal >> t.bitIndex) & 1) === 1;
+        t.active = on;
+        t.barrelMat.color.setHex(on ? 0x22d3ee : 0x334155);
+        t.barrelMat.emissive.setHex(on ? 0x06b6d4 : 0x0f172a);
+        t.barrelMat.emissiveIntensity = on ? 1.1 : 0.2;
+        t.orbMat.color.setHex(on ? 0x67e8f9 : 0x475569);
+        t.label.update(`+${t.weight}`, on ? "已充能 ⚡(1)" : "点击开启 (0)", on ? "#22d3ee" : "#64748b");
+      });
+      o.targetLabel.update(`🎯 ${targetVal}`, "凑齐能量击破!", "#fb7185");
+    }
+
+    fireLevel2Cannon(bitsVal, isHit) {
+      const o = this.l2Cannon;
+      const targetPos = new THREE.Vector3(0, 2.4, -3.2);
+      let fired = false;
+      o.towers.forEach((t) => {
+        if (((bitsVal >> t.bitIndex) & 1) === 1) {
+          fired = true;
+          this.spawnLaserBeam(t.muzzlePos, targetPos, isHit ? 0x22d3ee : 0xfbbf24, 0.48);
+        }
+      });
+      if (!fired) return;
+
+      if (isHit) {
+        this.eventLight.color.setHex(0x34d399);
+        this.eventLight.intensity = 4.8;
+        this.triggerShake(0.35);
+        this.spawn3DSparks(targetPos, [0x22d3ee, 0x34d399, 0xfbbf24, 0xffffff], 75, 0.34);
+      } else {
+        this.triggerShake(0.2);
+        this.spawn3DSparks(targetPos, [0xfb7185, 0xfbbf24], 24, 0.16);
+      }
+    }
+
+    // =======================================================================
+    // LV.3: 满 2 进 1 连击多米诺（4 位大号超清晰芯片 + 头顶实时数值浮标！）
+    // =======================================================================
+    buildLevel3Adder() {
+      const g = this.groups[3];
       const cells = [];
       const bridges = [];
+      const weights = [1, 2, 4, 8]; // i=0 最右(1), i=3 靠左(8)
 
-      // Bit 7 在左，Bit 0 在右
-      for (let i = 0; i < 8; i++) {
-        const x = (3.5 - i) * 1.85 + 1.15; // i=0 最右, i=7 靠左
+      for (let i = 0; i < 4; i++) {
+        const x = (1.5 - i) * 3.15 + 1.45;
+        const w = weights[i];
         const chip = createPackagedChip({
-          w: 1.32,
-          h: 0.55,
-          d: 1.8,
-          pinsPerSide: 3,
-          title: `FA${i}`,
-          sub: `2^${i}`,
+          w: 2.15,
+          h: 0.68,
+          d: 2.3,
+          pinsPerSide: 4,
+          title: `×${w}`,
+          sub: `第 ${i + 1} 档`,
           accent: "#38bdf8",
         });
         chip.group.position.set(x, 0, 0);
         g.add(chip.group);
 
-        // 顶部 3D 结果光柱
+        // 顶部霓虹能量柱
         const barMat = new THREE.MeshStandardMaterial({
           color: 0x1e293b,
           emissive: 0x0f172a,
           emissiveIntensity: 0.2,
-          metalness: 0.3,
-          roughness: 0.2,
         });
-        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 2.2, 16), barMat);
-        bar.position.set(x, 0.85, 0);
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 2.2, 18), barMat);
+        bar.position.set(x, 0.9, 0);
         bar.scale.y = 0.08;
         g.add(bar);
 
-        // 前排 A、B 输入电平指示柱
-        const ledAMat = new THREE.MeshBasicMaterial({ color: 0x334155 });
-        const ledA = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.42), ledAMat);
-        ledA.position.set(x - 0.32, 0.14, 1.85);
-        g.add(ledA);
+        // 头顶悬浮清晰数字标牌！
+        const label = createFloatingSprite(`档位 ${w}`, "等待通电", "#64748b", 2.25, 1.0);
+        label.sprite.position.set(x, 3.45, 0);
+        g.add(label.sprite);
 
-        const ledBMat = new THREE.MeshBasicMaterial({ color: 0x334155 });
-        const ledB = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.42), ledBMat);
-        ledB.position.set(x + 0.32, 0.14, 1.85);
-        g.add(ledB);
-
-        cells.push({
-          i,
-          x,
-          chip,
-          bar,
-          barMat,
-          targetScaleY: 0.08,
-          ledAMat,
-          ledBMat,
-        });
+        cells.push({ i, weight: w, x, chip, bar, barMat, targetScaleY: 0.08, label });
       }
 
-      // 进位铜桥：从 Bit i 飞到 Bit i+1
-      for (let i = 0; i < 7; i++) {
-        const fromX = cells[i].x;
-        const toX = cells[i + 1].x;
-        const midX = (fromX + toX) / 2;
+      // 3 座金色立体进位跳台桥
+      for (let i = 0; i < 3; i++) {
         const wire = this.createWire(
           [
-            new THREE.Vector3(fromX - 0.55, 0.55, -0.45),
-            new THREE.Vector3(midX, 1.25, -0.45),
-            new THREE.Vector3(toX + 0.55, 0.55, -0.45),
+            new THREE.Vector3(cells[i].x - 0.9, 0.65, -0.5),
+            new THREE.Vector3((cells[i].x + cells[i + 1].x) / 2, 1.7, -0.5),
+            new THREE.Vector3(cells[i + 1].x + 0.9, 0.65, -0.5),
           ],
           0x475569
         );
@@ -692,56 +721,44 @@
         bridges.push(wire);
       }
 
-      // 最左侧 3D 溢出警报灯塔
+      // 最左侧 16 爆表溢出警报塔
       const tower = new THREE.Group();
-      tower.position.set(-7.35, 0, 0);
+      tower.position.set(-6.4, 0, 0);
       const tBase = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.75, 0.95, 1.4, 18),
+        new THREE.CylinderGeometry(0.9, 1.1, 1.4, 18),
         new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 })
       );
       tBase.position.y = 0.7;
       tower.add(tBase);
 
-      const beaconMat = new THREE.MeshStandardMaterial({
-        color: 0x475569,
-        emissive: 0x1e293b,
-        emissiveIntensity: 0.2,
-        transparent: true,
-        opacity: 0.9,
-      });
-      const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.1, 18), beaconMat);
-      beacon.position.y = 1.95;
+      const beaconMat = new THREE.MeshStandardMaterial({ color: 0x475569, emissive: 0x1e293b, emissiveIntensity: 0.2 });
+      const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 1.2, 18), beaconMat);
+      beacon.position.y = 2.0;
       tower.add(beacon);
+
+      const ovfLabel = createFloatingSprite("16 爆表区", "溢出警报 = 0", "#64748b", 2.45, 1.05);
+      ovfLabel.sprite.position.set(0, 3.55, 0);
+      tower.add(ovfLabel.sprite);
 
       const ovfBridge = this.createWire(
         [
-          new THREE.Vector3(cells[7].x - 0.55, 0.55, -0.45),
-          new THREE.Vector3(-6.45, 1.5, -0.2),
-          new THREE.Vector3(-7.35, 1.9, 0),
+          new THREE.Vector3(cells[3].x - 0.9, 0.65, -0.5),
+          new THREE.Vector3(-4.9, 1.9, -0.2),
+          new THREE.Vector3(-6.4, 2.1, 0),
         ],
         0x475569
       );
       g.add(tower, ovfBridge.mesh);
 
-      this.l2Objs = { cells, bridges, ovfBridge, beacon, beaconMat, alarm: false };
+      this.l3Adder = { cells, bridges, ovfBridge, beaconMat, ovfLabel, alarm: false };
     }
 
-    syncLevel2Inputs(aVal, bVal) {
-      const o = this.l2Objs;
-      for (let i = 0; i < 8; i++) {
-        const ba = (aVal >> i) & 1;
-        const bb = (bVal >> i) & 1;
-        o.cells[i].ledAMat.color.setHex(ba ? 0x22d3ee : 0x334155);
-        o.cells[i].ledBMat.color.setHex(bb ? 0xa78bfa : 0x334155);
-      }
-    }
-
-    resetLevel2Visual() {
-      const o = this.l2Objs;
+    resetLevel3Adder() {
+      const o = this.l3Adder;
       o.alarm = false;
       o.beaconMat.color.setHex(0x475569);
       o.beaconMat.emissive.setHex(0x1e293b);
-      o.beaconMat.emissiveIntensity = 0.2;
+      o.ovfLabel.update("16 爆表区", "溢出警报 = 0", "#64748b");
       o.bridges.forEach((b) => {
         b.mat.color.setHex(0x475569);
         b.mat.emissive.setHex(0x0f172a);
@@ -753,11 +770,12 @@
         c.barMat.color.setHex(0x1e293b);
         c.barMat.emissive.setHex(0x0f172a);
         c.chip.glowMat.color.setHex(0x38bdf8);
+        c.label.update(`档位 ${c.weight}`, "等待通电", "#64748b");
       });
     }
 
-    pulseLevel2Bit(bitIndex, sumBit, carryOut) {
-      const o = this.l2Objs;
+    pulseLevel3Bit(bitIndex, sumBit, carryOut) {
+      const o = this.l3Adder;
       const cell = o.cells[bitIndex];
       if (!cell) return;
 
@@ -767,369 +785,163 @@
       cell.barMat.emissiveIntensity = sumBit === 1 ? 1.4 : 0.15;
       cell.chip.glowMat.color.setHex(carryOut === 1 ? 0xfbbf24 : 0x22d3ee);
 
+      const mainTxt = sumBit === 1 ? `+${cell.weight} ✅` : `留 0`;
+      const subTxt = carryOut === 1 ? "满2进1! 弹火球🔥" : "无进位";
+      cell.label.update(mainTxt, subTxt, carryOut === 1 ? "#fbbf24" : sumBit === 1 ? "#22d3ee" : "#94a3b8");
+
       if (carryOut === 1) {
-        if (bitIndex < 7) {
+        if (bitIndex < 3) {
           const br = o.bridges[bitIndex];
           br.mat.color.setHex(0xfbbf24);
           br.mat.emissive.setHex(0xfbbf24);
-          br.mat.emissiveIntensity = 1.0;
-          this.spawnPulseAlongCurve(br.curve, 0xfbbf24, 0.22);
+          br.mat.emissiveIntensity = 1.2;
+          this.spawnPulseAlongCurve(br.curve, 0xfbbf24, 0.34);
         } else {
           o.ovfBridge.mat.color.setHex(0xfb7185);
           o.ovfBridge.mat.emissive.setHex(0xfb7185);
           o.ovfBridge.mat.emissiveIntensity = 1.4;
-          this.spawnPulseAlongCurve(o.ovfBridge.curve, 0xfb7185, 0.26);
+          this.spawnPulseAlongCurve(o.ovfBridge.curve, 0xfb7185, 0.34);
           o.alarm = true;
           o.beaconMat.color.setHex(0xfb7185);
           o.beaconMat.emissive.setHex(0xfb7185);
-          o.beaconMat.emissiveIntensity = 2.0;
+          o.ovfLabel.update("💥 爆表 +16!", "4位装不下啦!", "#fb7185");
           this.triggerShake(0.45);
-          this.spawn3DSparks(new THREE.Vector3(-7.35, 2.3, 0), [0xfb7185, 0xfbbf24, 0xffffff], 50, 0.25);
+          this.spawn3DSparks(new THREE.Vector3(-6.4, 2.5, 0), [0xfb7185, 0xfbbf24, 0xffffff], 56, 0.28);
         }
       }
     }
 
     // =======================================================================
-    // LEVEL 3: 3D AI 心脏 MAC 乘累加引擎（4-bit 变形 + 零值护盾 + 能量柱 + 全息雨伞/太阳）
+    // LV.4: AI 芯片过热大作战（3D MAC 堡垒 + 4-bit 缩放 + 零值护盾 + 16-bit 升起模块）
     // =======================================================================
-    buildLevel3() {
-      const g = this.groups[3];
+    buildLevel4BossMac() {
+      const g = this.groups[4];
 
-      // 左侧 4 座输入特征发射井
-      const emitters = [];
-      const zPos = [-3.0, -1.0, 1.0, 3.0];
-      const colors = [0x38bdf8, 0x22d3ee, 0xa78bfa, 0xfbbf24];
-      zPos.forEach((z, idx) => {
-        const base = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.62, 0.72, 0.35, 18),
-          new THREE.MeshStandardMaterial({ color: 0x162238, metalness: 0.7, roughness: 0.3 })
-        );
-        base.position.set(-6.2, 0.18, z);
-        g.add(base);
-
-        const colMat = new THREE.MeshStandardMaterial({
-          color: colors[idx],
-          emissive: colors[idx],
-          emissiveIntensity: 0.85,
-          transparent: true,
-          opacity: 0.9,
-        });
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 2.2, 14), colMat);
-        col.position.set(-6.2, 0.35, z);
-        g.add(col);
-
-        const wire = this.createWire(
-          [
-            new THREE.Vector3(-5.6, 0.3, z),
-            new THREE.Vector3(-3.2, 0.3, z * 0.5),
-            new THREE.Vector3(-1.4, 0.8, 0),
-          ],
-          colors[idx]
-        );
-        g.add(wire.mesh);
-        emitters.push({ col, wire, z });
-      });
-
-      // 中央 3D 乘法器能量核心（可动态在 8-bit 大核心 vs 4-bit 精简核心间变形！）
-      const mulGroup = new THREE.Group();
-      mulGroup.position.set(-0.3, 1.65, 0);
-
-      const mulChipBase = createPackagedChip({
-        w: 3.0,
-        h: 0.55,
-        d: 3.0,
-        pinsPerSide: 5,
-        title: "MAC",
-        sub: "NAND MUL CORE",
+      // 中央主芯片底座
+      const coreChip = createPackagedChip({
+        w: 4.2,
+        h: 0.9,
+        d: 4.2,
+        pinsPerSide: 7,
+        title: "AI CORE",
+        sub: "MAC ENGINE",
         accent: "#a78bfa",
       });
-      mulChipBase.group.position.set(-0.3, 0, 0);
-      g.add(mulChipBase.group);
+      g.add(coreChip.group);
 
-      const mulCoreMat = new THREE.MeshStandardMaterial({
+      // 悬浮旋转 3D 乘法器能量核（8-bit 紫核 vs 4-bit 精简翡翠绿核）
+      const mulMat = new THREE.MeshStandardMaterial({
         color: 0xa78bfa,
         emissive: 0x8b5cf6,
-        emissiveIntensity: 0.9,
-        metalness: 0.4,
+        emissiveIntensity: 1.0,
+        metalness: 0.35,
         roughness: 0.2,
       });
-      const mulCore = new THREE.Mesh(new THREE.OctahedronGeometry(1.05, 1), mulCoreMat);
-      mulGroup.add(mulCore);
+      const mulCore = new THREE.Mesh(new THREE.OctahedronGeometry(1.15, 1), mulMat);
+      mulCore.position.set(0, 2.3, 0);
+      g.add(mulCore);
 
-      // 零值跳过节能翡翠护盾
+      // 零值跳过翡翠护盾
       const shieldMat = new THREE.MeshBasicMaterial({
         color: 0x34d399,
         wireframe: true,
         transparent: true,
-        opacity: 0,
+        opacity: 0.0,
       });
-      const shield = new THREE.Mesh(new THREE.SphereGeometry(1.55, 16, 12), shieldMat);
-      mulGroup.add(shield);
-      g.add(mulGroup);
+      const shield = new THREE.Mesh(new THREE.SphereGeometry(1.75, 16, 12), shieldMat);
+      shield.position.set(0, 2.3, 0);
+      g.add(shield);
 
-      // 通向右侧累加器能量柱的导管
-      const accWire = this.createWire(
-        [
-          new THREE.Vector3(1.1, 1.2, 0),
-          new THREE.Vector3(3.4, 1.2, 0),
-          new THREE.Vector3(5.2, 0.8, 0),
-        ],
-        0xfbbf24
-      );
-      g.add(accWire.mesh);
+      // 顶部状态浮标（实时显示温度与模式）
+      const statusLabel = createFloatingSprite("AI 芯片待命", "8-bit · 累加器 8-bit", "#a78bfa", 3.2, 1.15);
+      statusLabel.sprite.position.set(0, 3.85, 0);
+      g.add(statusLabel.sprite);
 
-      // 右侧 16-bit 累加器透明玻璃能量槽 + 阈值激光环
-      const accGroup = new THREE.Group();
-      accGroup.position.set(5.6, 0, 0);
-
-      const accPedestal = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.45, 1.65, 0.45, 24),
-        new THREE.MeshStandardMaterial({ color: 0x162238, metalness: 0.7, roughness: 0.3 })
-      );
-      accPedestal.position.y = 0.22;
-      accGroup.add(accPedestal);
-
-      const glassMat = new THREE.MeshPhysicalMaterial({
-        color: 0x94a3b8,
-        transparent: true,
-        opacity: 0.22,
-        roughness: 0.1,
-        metalness: 0.1,
-      });
-      const glass = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.22, 3.8, 24, 1, true), glassMat);
-      glass.position.y = 2.35;
-      accGroup.add(glass);
-
-      // 液态能量柱
-      const liquidMat = new THREE.MeshStandardMaterial({
-        color: 0x22d3ee,
-        emissive: 0x06b6d4,
-        emissiveIntensity: 1.2,
-        transparent: true,
-        opacity: 0.9,
-      });
-      const liquid = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.06, 3.6, 24), liquidMat);
-      liquid.position.y = 0.48;
-      liquid.scale.y = 0.02;
-      accGroup.add(liquid);
-
-      // 80 阈值激光环（在 66.6% 高度处）
-      const threshRing = new THREE.Mesh(
-        new THREE.TorusGeometry(1.32, 0.055, 10, 36),
-        new THREE.MeshBasicMaterial({ color: 0xffffff })
-      );
-      threshRing.rotation.x = Math.PI / 2;
-      threshRing.position.y = 0.45 + 3.6 * 0.666;
-      accGroup.add(threshRing);
-
-      // 顶部全息决策图标：雨伞 vs 太阳
-      const umbrellaGroup = new THREE.Group();
-      umbrellaGroup.position.set(0, 4.9, 0);
-      const canopy = new THREE.Mesh(
-        new THREE.SphereGeometry(0.95, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
-        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.1, side: THREE.DoubleSide })
-      );
-      const handle = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.06, 0.06, 1.15, 10),
-        new THREE.MeshBasicMaterial({ color: 0xe2e8f0 })
-      );
-      handle.position.y = -0.3;
-      umbrellaGroup.add(canopy, handle);
-      umbrellaGroup.visible = false;
-      accGroup.add(umbrellaGroup);
-
-      const sunGroup = new THREE.Group();
-      sunGroup.position.set(0, 4.9, 0);
-      const sunOrb = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(0.68, 1),
-        new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 1.4 })
-      );
-      const sunHalo = new THREE.Mesh(
-        new THREE.TorusGeometry(1.02, 0.05, 10, 32),
-        new THREE.MeshBasicMaterial({ color: 0xfde68a })
-      );
-      sunGroup.add(sunOrb, sunHalo);
-      sunGroup.visible = false;
-      accGroup.add(sunGroup);
-
-      g.add(accGroup);
-
-      this.l3Objs = {
-        emitters,
-        mulGroup,
-        mulCore,
-        mulCoreMat,
-        shield,
-        shieldMat,
-        accWire,
-        liquid,
-        liquidMat,
-        targetLiquidRatio: 0.02,
-        targetMulScale: 1.0,
-        shieldAlpha: 0,
-        umbrellaGroup,
-        sunGroup,
-      };
-    }
-
-    syncLevel3Config(features, inputWidth) {
-      const o = this.l3Objs;
-      o.targetMulScale = inputWidth === 4 ? 0.62 : 1.0;
-      o.mulCoreMat.color.setHex(inputWidth === 4 ? 0x34d399 : 0xa78bfa);
-      o.mulCoreMat.emissive.setHex(inputWidth === 4 ? 0x10b981 : 0x8b5cf6);
-
-      features.forEach((f, idx) => {
-        if (!o.emitters[idx]) return;
-        const h = Math.max(0.08, (f.x / 15) * 1.1);
-        o.emitters[idx].col.scale.y = h;
-        o.emitters[idx].col.position.y = 0.35 + (h * 2.2) / 2;
-      });
-    }
-
-    resetLevel3Run() {
-      const o = this.l3Objs;
-      o.targetLiquidRatio = 0.02;
-      o.shieldAlpha = 0;
-      o.umbrellaGroup.visible = false;
-      o.sunGroup.visible = false;
-      o.liquidMat.color.setHex(0x22d3ee);
-      o.liquidMat.emissive.setHex(0x06b6d4);
-    }
-
-    pulseLevel3Step(idx, accValue, skipped) {
-      const o = this.l3Objs;
-      const em = o.emitters[idx];
-      if (em) {
-        this.spawnPulseAlongCurve(em.wire.curve, skipped ? 0x34d399 : 0x22d3ee, 0.28);
-      }
-      if (skipped) {
-        o.shieldAlpha = 0.9;
-      } else {
-        setTimeout(() => {
-          if (this.currentLevel === 3) {
-            this.spawnPulseAlongCurve(o.accWire.curve, 0xfbbf24, 0.28);
-          }
-        }, 180);
-      }
-      o.targetLiquidRatio = Math.max(0.02, Math.min(1.0, accValue / 120));
-      if (accValue >= 80) {
-        o.liquidMat.color.setHex(0x38bdf8);
-        o.liquidMat.emissive.setHex(0x0ea5e9);
-      }
-    }
-
-    finishLevel3Decision(score) {
-      const o = this.l3Objs;
-      const rain = score >= 80;
-      o.umbrellaGroup.visible = rain;
-      o.sunGroup.visible = !rain;
-      this.spawn3DSparks(
-        new THREE.Vector3(5.6, 4.7, 0),
-        rain ? [0x38bdf8, 0x22d3ee, 0xffffff] : [0xfbbf24, 0xfde68a, 0x34d399],
-        36,
-        0.2
-      );
-    }
-
-    // =======================================================================
-    // LEVEL 4: BOSS 关 — 3D 混合精度 Tensor Core 爆缸与模块组装
-    // =======================================================================
-    buildLevel4() {
-      const g = this.groups[4];
-
-      // 中央巨型 Tensor Core 主芯片
-      const core = createPackagedChip({
-        w: 4.4,
-        h: 1.15,
-        d: 4.4,
-        pinsPerSide: 7,
-        title: "TENSOR",
-        sub: "MIXED PRECISION",
+      // 左侧基础 8-bit 累加器模块
+      const bank8 = createPackagedChip({
+        w: 2.0,
+        h: 0.78,
+        d: 3.6,
+        pinsPerSide: 5,
+        title: "8-BIT",
+        sub: "基础累加",
         accent: "#fb7185",
       });
-      g.add(core.group);
+      bank8.group.position.set(-4.8, 0, 0);
+      g.add(bank8.group);
 
-      // 散热能量环
-      const ringMat = new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.7 });
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(3.25, 0.08, 12, 56), ringMat);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = 0.5;
-      g.add(ring);
+      // 右侧可升起的 16-bit 宽位宽救场模块！
+      const bank16 = createPackagedChip({
+        w: 2.0,
+        h: 0.78,
+        d: 3.6,
+        pinsPerSide: 5,
+        title: "+16-BIT",
+        sub: "防爆缸扩展",
+        accent: "#34d399",
+      });
+      bank16.group.position.set(4.8, -1.6, 0);
+      g.add(bank16.group);
 
-      // 三组可动态升降的累加器寄存器显存排（8-bit 始终存在，16-bit 升起第二组，24-bit 升起第三组）
-      const makeBank = (xPos, label, accent) => {
-        const bank = createPackagedChip({
-          w: 2.1,
-          h: 0.8,
-          d: 3.8,
-          pinsPerSide: 5,
-          title: label,
-          sub: "ACC BANK",
-          accent,
-        });
-        bank.group.position.set(xPos, 0, 0);
-        g.add(bank.group);
-        return bank;
-      };
+      const bankLabel = createFloatingSprite("16-bit 扩展槽", "未安装", "#64748b", 2.35, 1.0);
+      bankLabel.sprite.position.set(4.8, 2.2, 0);
+      g.add(bankLabel.sprite);
 
-      const bank8 = makeBank(-4.7, "8-BIT", "#fb7185");
-      const bank16 = makeBank(4.7, "+8 BIT", "#34d399");
-      const bank24 = makeBank(0, "+8 BIT", "#fbbf24");
-      bank24.group.position.set(0, -1.5, -3.55);
-      bank24.group.rotation.y = Math.PI / 2;
-      bank16.group.position.y = -1.5;
-
-      this.l4Objs = {
-        core,
-        ring,
-        ringMat,
-        bank8,
+      this.l4Boss = {
+        coreChip,
+        mulCore,
+        mulMat,
+        shield,
+        shieldMat,
+        statusLabel,
         bank16,
-        bank24,
-        targetBank16Y: -1.5,
-        targetBank24Y: -1.5,
-        state: "idle", // idle | crash | safe
+        bankLabel,
+        targetMulScale: 1.0,
+        targetBank16Y: -1.6,
+        shieldTarget: 0.0,
+        overheat: false,
       };
     }
 
-    syncLevel4Arch(accWidth) {
-      const o = this.l4Objs;
-      o.targetBank16Y = accWidth >= 16 ? 0 : -1.5;
-      o.targetBank24Y = accWidth >= 24 ? 0 : -1.5;
-      if (accWidth >= 16) {
-        o.ringMat.color.setHex(0x34d399);
-        o.core.glowMat.color.setHex(0x34d399);
-      } else {
-        o.ringMat.color.setHex(0xfb7185);
-        o.core.glowMat.color.setHex(0xfb7185);
+    syncLevel4Config({ inputWidth, zeroSkip, accWidth, titleText, subText, accent = "#a78bfa", overheat = false }) {
+      const o = this.l4Boss;
+      o.targetMulScale = inputWidth === 4 ? 0.62 : 1.0;
+      o.targetBank16Y = accWidth >= 16 ? 0 : -1.6;
+      o.shieldTarget = zeroSkip ? 0.45 : 0.0;
+      o.overheat = overheat;
+
+      const coreHex = overheat ? 0xfb7185 : inputWidth === 4 ? 0x34d399 : 0xa78bfa;
+      o.mulMat.color.setHex(coreHex);
+      o.mulMat.emissive.setHex(coreHex);
+      o.coreChip.glowMat.color.setHex(coreHex);
+
+      o.bankLabel.update(
+        accWidth >= 16 ? "16-bit 已升起 ✅" : "16-bit 扩展槽",
+        accWidth >= 16 ? "混合精度防爆缸!" : "当前仅 8-bit",
+        accWidth >= 16 ? "#34d399" : "#fb7185"
+      );
+
+      if (titleText) {
+        o.statusLabel.update(titleText, subText || "", accent);
       }
     }
 
-    triggerLevel4Result(isCrash) {
-      const o = this.l4Objs;
-      o.state = isCrash ? "crash" : "safe";
-      if (isCrash) {
-        o.ringMat.color.setHex(0xfb7185);
-        o.core.glowMat.color.setHex(0xfb7185);
-        o.core.bodyMatTop.emissive.setHex(0xfb7185);
-        o.core.bodyMatTop.emissiveIntensity = 0.9;
+    triggerLevel4Burst(isSuccess) {
+      const origin = new THREE.Vector3(0, 2.3, 0);
+      if (isSuccess) {
+        this.eventLight.color.setHex(0x34d399);
+        this.eventLight.intensity = 4.2;
+        this.spawn3DSparks(origin, [0x34d399, 0x22d3ee, 0xfbbf24, 0xffffff], 72, 0.34);
+      } else {
         this.eventLight.color.setHex(0xfb7185);
         this.eventLight.intensity = 5.5;
-        this.triggerShake(0.65);
-        this.spawn3DSparks(new THREE.Vector3(0, 1.5, 0), [0xfb7185, 0xf97316, 0xfbbf24, 0xffffff], 80, 0.34);
-      } else {
-        o.ringMat.color.setHex(0x34d399);
-        o.core.glowMat.color.setHex(0x34d399);
-        o.core.bodyMatTop.emissive.setHex(0x34d399);
-        o.core.bodyMatTop.emissiveIntensity = 0.45;
-        this.eventLight.color.setHex(0x34d399);
-        this.eventLight.intensity = 3.8;
-        this.spawn3DSparks(new THREE.Vector3(0, 2.2, 0), [0x34d399, 0x22d3ee, 0xfbbf24, 0xa78bfa], 90, 0.36);
+        this.triggerShake(0.6);
+        this.spawn3DSparks(origin, [0xfb7185, 0xf97316, 0xfbbf24, 0xffffff], 85, 0.36);
       }
     }
 
     // =======================================================================
-    // 关卡切换、视角控制与鼠标交互
+    // 关卡切换、交互拾取与相机渲染循环
     // =======================================================================
     setLevel(lvl) {
       this.currentLevel = lvl;
@@ -1138,12 +950,11 @@
       });
       this.eventLight.intensity = 0;
 
-      // 每个关卡专属电影机位
       const presets = {
-        1: { theta: 0.36, phi: 0.98, radius: 14.8, look: [0, 0.9, 0] },
-        2: { theta: 0.14, phi: 0.92, radius: 17.5, look: [-0.2, 0.8, 0.2] },
-        3: { theta: 0.26, phi: 0.95, radius: 16.5, look: [0.1, 1.5, 0] },
-        4: { theta: 0.55, phi: 0.96, radius: 14.2, look: [0, 0.9, -0.3] },
+        1: { theta: 0.25, phi: 0.98, radius: 14.8, look: [0, 1.2, 0] },
+        2: { theta: 0.0, phi: 0.96, radius: 15.6, look: [0, 1.5, -0.3] },
+        3: { theta: 0.06, phi: 0.98, radius: 16.5, look: [-0.2, 1.3, 0] },
+        4: { theta: 0.22, phi: 0.98, radius: 14.6, look: [0, 1.6, 0] },
       };
       const p = presets[lvl] || presets[1];
       this.orbit.targetTheta = p.theta;
@@ -1187,29 +998,37 @@
           this.orbit.movedDist += Math.hypot(dx, dy);
           this.orbit.lastX = e.clientX;
           this.orbit.lastY = e.clientY;
-
           this.orbit.targetTheta -= dx * 0.0075;
           this.orbit.targetPhi = Math.max(0.32, Math.min(1.42, this.orbit.targetPhi - dy * 0.006));
           this.orbit.autoOrbit = false;
-        } else if (this.currentLevel === 1) {
-          this.raycaster.setFromCamera(this.pointer, this.camera);
-          const hits = this.raycaster.intersectObjects(this.clickables, false);
-          dom.style.cursor = hits.length > 0 ? "pointer" : "grab";
         } else {
-          dom.style.cursor = "grab";
+          const targets = this.clickables[this.currentLevel] || [];
+          if (targets.length > 0) {
+            this.raycaster.setFromCamera(this.pointer, this.camera);
+            const hits = this.raycaster.intersectObjects(targets, false);
+            dom.style.cursor = hits.length > 0 ? "pointer" : "grab";
+          } else {
+            dom.style.cursor = "grab";
+          }
         }
       });
 
       dom.addEventListener("pointerup", (e) => {
-        if (this.orbit.dragging && this.orbit.movedDist < 6 && this.currentLevel === 1) {
-          const rect = dom.getBoundingClientRect();
-          this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-          this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-          this.raycaster.setFromCamera(this.pointer, this.camera);
-          const hits = this.raycaster.intersectObjects(this.clickables, false);
-          if (hits.length > 0 && hits[0].object.userData.action === "toggleL1") {
-            if (this.callbacks.onToggleL1) {
-              this.callbacks.onToggleL1(hits[0].object.userData.key);
+        if (this.orbit.dragging && this.orbit.movedDist < 7) {
+          const targets = this.clickables[this.currentLevel] || [];
+          if (targets.length > 0) {
+            const rect = dom.getBoundingClientRect();
+            this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            this.raycaster.setFromCamera(this.pointer, this.camera);
+            const hits = this.raycaster.intersectObjects(targets, false);
+            if (hits.length > 0) {
+              const ud = hits[0].object.userData;
+              if (ud.action === "toggleL1" && this.callbacks.onToggleL1) {
+                this.callbacks.onToggleL1(ud.key);
+              } else if (ud.action === "toggleCannonBit" && this.callbacks.onToggleCannonBit) {
+                this.callbacks.onToggleCannonBit(ud.bitIndex);
+              }
             }
           }
         }
@@ -1226,27 +1045,23 @@
       );
     }
 
-    // =======================================================================
-    // 主渲染循环 (60 FPS)
-    // =======================================================================
     animate() {
       requestAnimationFrame(() => this.animate());
       const dt = Math.min(0.05, this.clock.getDelta());
       const elapsed = this.clock.elapsedTime;
 
-      // 相机阻尼插值 + 轻柔自动巡航
       if (this.orbit.autoOrbit && !this.orbit.dragging) {
         this.orbit.targetTheta += dt * 0.14;
       }
-      this.orbit.theta += (this.orbit.targetTheta - this.orbit.theta) * 0.09;
-      this.orbit.phi += (this.orbit.targetPhi - this.orbit.phi) * 0.09;
-      this.orbit.radius += (this.orbit.targetRadius - this.orbit.radius) * 0.09;
+      this.orbit.theta += (this.orbit.targetTheta - this.orbit.theta) * 0.1;
+      this.orbit.phi += (this.orbit.targetPhi - this.orbit.phi) * 0.1;
+      this.orbit.radius += (this.orbit.targetRadius - this.orbit.radius) * 0.1;
       this.orbit.look.lerp(this.orbit.targetLook, 0.1);
 
       let sx = 0, sy = 0;
       if (this.shakeTime > 0) {
         this.shakeTime -= dt;
-        const mag = this.shakeTime * 0.42;
+        const mag = this.shakeTime * 0.45;
         sx = (Math.random() - 0.5) * mag;
         sy = (Math.random() - 0.5) * mag;
       }
@@ -1259,77 +1074,58 @@
       );
       this.camera.lookAt(this.orbit.look);
 
-      // 背景星尘缓缓旋转
       this.starField.rotation.y = elapsed * 0.025;
+      if (this.eventLight.intensity > 0.02) this.eventLight.intensity *= 0.96;
 
-      // 动态事件灯光渐隐
-      if (this.eventLight.intensity > 0.02) {
-        this.eventLight.intensity *= 0.965;
-      }
-
-      // 关卡专属连续动画
+      // LV.1 动画
       if (this.currentLevel === 1 && this.l1Objs) {
         const o = this.l1Objs;
         const spin = o.yOn ? 1.8 : 0.25;
         o.gyro1.rotation.x = elapsed * spin;
         o.gyro1.rotation.y = elapsed * spin * 0.7;
-        o.gyro2.rotation.y = -elapsed * spin * 1.1;
-        o.gyro2.rotation.z = elapsed * spin * 0.5;
         o.coreBall.position.y = 1.65 + Math.sin(elapsed * 2.6) * 0.09;
-        o.transistors.forEach((t, i) => {
-          t.mesh.rotation.y = elapsed * 1.6 + i;
-          t.mesh.position.y = 1.35 + Math.sin(elapsed * 3 + i * 1.5) * 0.08;
+      }
+
+      // LV.2 能量炮动画
+      if (this.currentLevel === 2 && this.l2Cannon) {
+        const o = this.l2Cannon;
+        o.targetCore.rotation.y = elapsed * 1.1;
+        o.targetCore.rotation.x = elapsed * 0.6;
+        o.shieldWire.rotation.y = -elapsed * 0.8;
+        o.targetGroup.position.y = 2.4 + Math.sin(elapsed * 2.4) * 0.18;
+        o.towers.forEach((t, idx) => {
+          t.orb.scale.setScalar(t.active ? 1.05 + Math.sin(elapsed * 7 + idx) * 0.12 : 0.72);
         });
       }
 
-      if (this.currentLevel === 2 && this.l2Objs) {
-        this.l2Objs.cells.forEach((c) => {
+      // LV.3 满 2 进 1 多米诺动画
+      if (this.currentLevel === 3 && this.l3Adder) {
+        this.l3Adder.cells.forEach((c) => {
           c.bar.scale.y += (c.targetScaleY - c.bar.scale.y) * 0.16;
-          c.bar.position.y = 0.72 + (c.bar.scale.y * 2.2) / 2;
+          c.bar.position.y = 0.82 + (c.bar.scale.y * 2.2) / 2;
         });
-        if (this.l2Objs.alarm) {
-          this.l2Objs.beaconMat.emissiveIntensity = 1.1 + Math.abs(Math.sin(elapsed * 9)) * 1.4;
+        if (this.l3Adder.alarm) {
+          this.l3Adder.beaconMat.emissiveIntensity = 1.2 + Math.abs(Math.sin(elapsed * 9)) * 1.4;
         }
       }
 
-      if (this.currentLevel === 3 && this.l3Objs) {
-        const o = this.l3Objs;
-        o.mulCore.rotation.y = elapsed * 1.3;
-        o.mulCore.rotation.x = elapsed * 0.7;
-        const s = o.mulCore.scale.x + (o.targetMulScale - o.mulCore.scale.x) * 0.12;
-        o.mulCore.scale.set(s, s, s);
-        o.mulGroup.position.y = 1.7 + Math.sin(elapsed * 2.4) * 0.1;
+      // LV.4 AI 芯片过热大作战动画
+      if (this.currentLevel === 4 && this.l4Boss) {
+        const o = this.l4Boss;
+        o.mulCore.rotation.y = elapsed * (o.overheat ? 4.2 : 1.3);
+        o.mulCore.rotation.x = elapsed * 0.75;
+        const sc = o.mulCore.scale.x + (o.targetMulScale - o.mulCore.scale.x) * 0.12;
+        o.mulCore.scale.set(sc, sc, sc);
+        o.mulCore.position.y = 2.3 + Math.sin(elapsed * 2.5) * 0.12;
 
-        o.shieldAlpha *= 0.96;
-        o.shieldMat.opacity = o.shieldAlpha;
-        o.shield.rotation.y = -elapsed * 2.2;
+        o.shieldMat.opacity += (o.shieldTarget - o.shieldMat.opacity) * 0.12;
+        o.shield.rotation.y = -elapsed * 1.8;
 
-        o.liquid.scale.y += (o.targetLiquidRatio - o.liquid.scale.y) * 0.12;
-        o.liquid.position.y = 0.45 + (o.liquid.scale.y * 3.6) / 2;
-
-        if (o.umbrellaGroup.visible) {
-          o.umbrellaGroup.rotation.y = elapsed * 1.1;
-          o.umbrellaGroup.position.y = 4.95 + Math.sin(elapsed * 3) * 0.12;
-        }
-        if (o.sunGroup.visible) {
-          o.sunGroup.rotation.y = elapsed * 1.4;
-          o.sunGroup.rotation.z = elapsed * 0.6;
-        }
-      }
-
-      if (this.currentLevel === 4 && this.l4Objs) {
-        const o = this.l4Objs;
         o.bank16.group.position.y += (o.targetBank16Y - o.bank16.group.position.y) * 0.12;
-        o.bank24.group.position.y += (o.targetBank24Y - o.bank24.group.position.y) * 0.12;
-        o.ring.rotation.z = elapsed * (o.state === "crash" ? 3.5 : 0.8);
-        if (o.state === "crash") {
-          o.core.group.position.y = Math.abs(Math.sin(elapsed * 26)) * 0.14;
-        } else {
-          o.core.group.position.y += (0 - o.core.group.position.y) * 0.15;
-        }
+        o.coreChip.group.position.y = o.overheat ? Math.abs(Math.sin(elapsed * 24)) * 0.12 : 0;
       }
 
-      // 更新 3D 电流脉冲球
+      // 更新 3D 脉冲球
       for (let i = this.pulses.length - 1; i >= 0; i--) {
         const p = this.pulses[i];
         p.t += dt / p.duration;
@@ -1341,15 +1137,27 @@
         p.curve.getPoint(p.t, p.mesh.position);
       }
 
-      // 更新 3D 物理火花粒子
+      // 更新 3D 激光束
+      for (let i = this.lasers.length - 1; i >= 0; i--) {
+        const l = this.lasers[i];
+        l.life -= dt;
+        const ratio = Math.max(0, l.life / l.maxLife);
+        l.mat.opacity = ratio;
+        l.mesh.scale.set(ratio * 1.4, 1, ratio * 1.4);
+        if (l.life <= 0) {
+          this.scene.remove(l.mesh);
+          this.lasers.splice(i, 1);
+        }
+      }
+
+      // 更新 3D 粒子火花
       for (let i = this.sparks.length - 1; i >= 0; i--) {
         const sp = this.sparks[i];
         sp.mesh.position.x += sp.vx;
         sp.mesh.position.y += sp.vy;
         sp.mesh.position.z += sp.vz;
         sp.vy -= 0.0085;
-        sp.mesh.rotation.x += 0.14;
-        sp.mesh.rotation.y += 0.12;
+        sp.mesh.rotation.x += 0.15;
         sp.life -= sp.decay;
         sp.mesh.scale.setScalar(Math.max(0.01, sp.life));
         if (sp.life <= 0) {

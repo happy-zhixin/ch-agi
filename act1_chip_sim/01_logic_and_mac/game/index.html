@@ -3,33 +3,37 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>硅基创世纪 · AI 芯片交互实验室 (第 1 关)</title>
+  <title>硅基创世纪 2.0 · 3D AI 芯片街机实验室</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- 全屏粒子与电流光束特效画布 -->
+  <!-- 2D 叠加粒子特效画布 -->
   <canvas id="vfx-canvas"></canvas>
 
-  <!-- 顶部赛博控制台 -->
+  <!-- 顶部赛博街机控制台 -->
   <header class="top-bar">
     <div class="brand">
       <div class="brand-chip">⚡</div>
       <div>
-        <div class="brand-title">SILICON GENESIS <span class="tag">ACT 1 · LAB 01</span></div>
-        <div class="brand-sub">硅基创世纪：从 1 个开关到 AI 芯片心脏</div>
+        <div class="brand-title">SILICON GENESIS <span class="tag">2.0 街机 3D 版</span></div>
+        <div class="brand-sub">边玩 3D 小游戏，边彻底看懂 AI 芯片底层！</div>
       </div>
     </div>
 
     <div class="top-stats">
-      <div class="stat-pill" title="你在本局游戏中真实触发的底层 NAND 逻辑门总次数">
-        <span class="stat-label">累计 NAND 触发</span>
+      <div class="stat-pill score-pill">
+        <span class="stat-label">街机得分</span>
+        <span class="stat-value amber" id="global-score">0</span>
+      </div>
+      <div class="stat-pill" title="真实驱动底层 NAND 逻辑门的总次数">
+        <span class="stat-label">真实 NAND</span>
         <span class="stat-value" id="global-nand-count">0</span>
       </div>
-      <div class="stat-pill" title="已通关的实验室关卡">
-        <span class="stat-label">通关进度</span>
-        <span class="stat-value"><span id="cleared-count">0</span> / 4</span>
+      <div class="stat-pill">
+        <span class="stat-label">通关</span>
+        <span class="stat-value green"><span id="cleared-count">0</span> / 4</span>
       </div>
-      <button class="icon-btn" id="sound-toggle" title="切换电子音效">🔊 音效开</button>
+      <button class="icon-btn" id="sound-toggle">🔊 音效开</button>
     </div>
   </header>
 
@@ -37,109 +41,86 @@
   <nav class="level-nav" id="level-nav">
     <button class="level-tab active" data-level="1">
       <span class="lvl-num">LV.1</span>
-      <span class="lvl-name">创世开关 NAND</span>
+      <span class="lvl-name">🔌 创世开关 NAND</span>
       <span class="lvl-badge" id="badge-1">进行中</span>
     </button>
     <button class="level-tab" data-level="2">
       <span class="lvl-num">LV.2</span>
-      <span class="lvl-name">8-Bit 电流加法器</span>
-      <span class="lvl-badge" id="badge-2">待解锁</span>
+      <span class="lvl-name">🎯 二进制能量炮</span>
+      <span class="lvl-badge" id="badge-2">新玩法!</span>
     </button>
     <button class="level-tab" data-level="3">
       <span class="lvl-num">LV.3</span>
-      <span class="lvl-name">AI 心脏 MAC 引擎</span>
-      <span class="lvl-badge" id="badge-3">待解锁</span>
+      <span class="lvl-name">💥 满2进1多米诺</span>
+      <span class="lvl-badge" id="badge-3">秒懂版!</span>
     </button>
     <button class="level-tab" data-level="4">
       <span class="lvl-num">BOSS</span>
-      <span class="lvl-name">解救爆缸危机</span>
-      <span class="lvl-badge" id="badge-4">待解锁</span>
+      <span class="lvl-name">🔥 AI芯片过热战</span>
+      <span class="lvl-badge" id="badge-4">生存战!</span>
     </button>
   </nav>
 
-  <!-- 3D 全息硅片实时交互实验室 -->
+  <!-- 3D 全息硅片实时交互视窗 -->
   <section class="viewport-3d-wrap" id="viewport-3d-wrap">
     <div id="scene-3d-mount" class="scene-3d-mount"></div>
     <div class="hud-3d-top-left">
       <span class="hud-dot"></span>
-      <strong id="hud-3d-title">3D LIVE · LV.1 创世开关 NAND 芯片</strong>
-      <span class="hud-tip" id="hud-3d-tip">拖拽 360° 旋转 · 滚轮缩放 · 可直接点击 3D 物理开关！</span>
+      <strong id="hud-3d-title">3D LIVE · LV.1 创世开关 NAND</strong>
+      <span class="hud-tip" id="hud-3d-tip">拖拽 360° 旋转 · 滚轮缩放 · 可直接点 3D 开关！</span>
     </div>
     <div class="hud-3d-top-right">
-      <button class="hud-btn" id="btn-3d-reset" title="复位当前关卡最佳视角">🔄 复位视角</button>
-      <button class="hud-btn active" id="btn-3d-orbit" title="切换缓慢环绕巡航镜头">🎥 自动巡航</button>
-      <button class="hud-btn" id="btn-3d-expand" title="切换超大 3D 沉浸视窗">⛶ 展开大图</button>
+      <button class="hud-btn" id="btn-3d-reset">🔄 复位视角</button>
+      <button class="hud-btn" id="btn-3d-orbit">🎥 自动巡航</button>
+      <button class="hud-btn" id="btn-3d-expand">⛶ 展开大图</button>
+    </div>
+    <!-- 3D 画面内连击大字弹出层 -->
+    <div class="combo-overlay" id="combo-overlay"></div>
+  </section>
+
+  <!-- 幽默小硅向导大白话解说条 -->
+  <section class="guide-bar" id="guide-bar">
+    <div class="guide-avatar">🤖</div>
+    <div class="guide-content">
+      <span class="guide-name">小硅向导：</span>
+      <span id="guide-text">欢迎来到硅基实验室！整颗 AI 芯片最底层其实只有 1 种开关（NAND）。点一下 3D 里那两根拨杆试试看！</span>
     </div>
   </section>
 
-  <!-- 主舞台容器 -->
-  <main class="stage-wrap" id="stage-wrap">
+  <!-- 主操作舞台 -->
+  <main class="stage-wrap">
 
     <!-- ==================== LEVEL 1: NAND 创世开关 ==================== -->
     <section class="level-panel active" id="level-1">
       <div class="mission-banner">
         <div>
-          <h2>⚡ LV.1 创世开关：驯服宇宙唯一积木 <code>NAND</code></h2>
-          <p>整颗英伟达 GPU 最底层其实只需要 <strong>1 种开关：NAND（与非门，仅 4 个晶体管）</strong>。规则超简单：<strong>只有 A 和 B 同时为 1 时，输出才是 0</strong>，其余全输出 1！</p>
+          <h2>🔌 LV.1 创世开关：驯服宇宙唯一积木 <code>NAND</code></h2>
+          <p>规则只有一句话：<strong>只有 A 和 B 同时为 1 时，输出才熄灭变成 0</strong>；其他情况灯全亮（输出 1）！</p>
         </div>
         <div class="mission-goals">
-          <div class="goal-item" id="g1-truth">⬜ 任务 A：拨动开关收集 4 种组合 (<span id="g1-truth-num">0</span>/4)</div>
-          <div class="goal-item" id="g1-craft">⬜ 任务 B：用纯 NAND 拼出 NOT 门与 AND 门</div>
+          <div class="goal-item" id="g1-truth">⬜ 任务 A：收集全部 4 种开关组合 (<span id="g1-truth-num">1</span>/4)</div>
+          <div class="goal-item" id="g1-craft">⬜ 任务 B：用 NAND 拼出 NOT 门和 AND 门</div>
         </div>
       </div>
 
       <div class="grid-2">
-        <!-- 交互 NAND 芯片台 -->
-        <div class="card circuit-bench">
+        <div class="card">
           <div class="card-header">
-            <span>🔬 实时通电实验台</span>
-            <span class="hint">点击左右拨码开关观察电流</span>
+            <span>🔬 开关控制台（点这里或直接点 3D 拨杆！）</span>
           </div>
-
-          <div class="nand-playground">
-            <div class="switch-col">
-              <div class="switch-box" id="l1-box-a">
-                <div class="sw-label">输入 A</div>
-                <button class="toggle-switch" id="l1-sw-a" data-bit="0">
-                  <span class="sw-knob">0</span>
-                </button>
-              </div>
-              <div class="switch-box" id="l1-box-b">
-                <div class="sw-label">输入 B</div>
-                <button class="toggle-switch" id="l1-sw-b" data-bit="0">
-                  <span class="sw-knob">0</span>
-                </button>
-              </div>
+          <div class="l1-controls-row">
+            <div class="switch-box">
+              <div class="sw-label">输入 A</div>
+              <button class="toggle-switch" id="l1-sw-a"><span class="sw-knob">0</span></button>
             </div>
-
-            <div class="wire-svg-wrap">
-              <svg viewBox="0 0 360 200" class="circuit-svg" id="l1-svg">
-                <!-- 输入导线 A -->
-                <path id="l1-wire-a" class="wire" d="M 10 55 L 110 55 L 130 80 L 150 80" />
-                <!-- 输入导线 B -->
-                <path id="l1-wire-b" class="wire" d="M 10 145 L 110 145 L 130 120 L 150 120" />
-                <!-- 输出导线 Y -->
-                <path id="l1-wire-y" class="wire active" d="M 225 100 L 350 100" />
-                <!-- NAND 芯片主体 -->
-                <g class="chip-symbol" id="l1-chip-core">
-                  <rect x="148" y="62" width="66" height="76" rx="10" class="chip-body" />
-                  <circle cx="222" cy="100" r="8" class="nand-bubble" />
-                  <text x="181" y="96" text-anchor="middle" class="chip-text">NAND</text>
-                  <text x="181" y="114" text-anchor="middle" class="chip-subtext">4 晶体管</text>
-                </g>
-              </svg>
-            </div>
-
-            <div class="output-col">
-              <div class="led-core on" id="l1-led-y">
-                <div class="led-ring"></div>
-                <div class="led-val" id="l1-out-val">1</div>
-              </div>
-              <div class="sw-label">输出 Y</div>
+            <div class="l1-arrow">➜ <code>NAND</code> ➜</div>
+            <div class="led-core on" id="l1-led-y"><div class="led-val" id="l1-out-val">1</div></div>
+            <div class="switch-box">
+              <div class="sw-label">输入 B</div>
+              <button class="toggle-switch" id="l1-sw-b"><span class="sw-knob">0</span></button>
             </div>
           </div>
 
-          <!-- 收集式真值表 -->
           <div class="truth-grid" id="l1-truth-grid">
             <div class="truth-cell" data-pair="00"><span>A=0, B=0</span><strong>→ Y=1</strong></div>
             <div class="truth-cell" data-pair="01"><span>A=0, B=1</span><strong>→ Y=1</strong></div>
@@ -148,310 +129,258 @@
           </div>
         </div>
 
-        <!-- 拼装挑战台 -->
-        <div class="card craft-bench">
+        <div class="card">
           <div class="card-header">
-            <span>🧩 芯片拼装挑战：用 NAND 造出万物</span>
-            <span class="hint">选出正确接法并通电验收</span>
+            <span>🧩 拼装挑战：用 1 种积木造出万物</span>
           </div>
 
           <div class="puzzle-block" id="puzzle-not">
             <div class="puzzle-title">
-              <span>挑战 ①：造出 <strong>NOT 门（非门）</strong></span>
+              <span>挑战 ①：造出 <strong>NOT 门（把 0 变 1，1 变 0）</strong></span>
               <span class="puzzle-status" id="status-not">未通关</span>
             </div>
-            <p class="puzzle-desc">目标：把输入 A 翻转（输入 0 得 1，输入 1 得 0）。只给你 1 个 NAND 门，两个引脚该怎么接？</p>
             <div class="option-row">
               <button class="opt-btn" data-puzzle="not" data-choice="short">把 A 同时接到两个引脚：NAND(A, A)</button>
-              <button class="opt-btn" data-puzzle="not" data-choice="zero">一个接 A，一个接地：NAND(A, 0)</button>
+              <button class="opt-btn" data-puzzle="not" data-choice="zero">一个接 A，一个固定接 0：NAND(A, 0)</button>
             </div>
-            <div class="verify-strip" id="verify-not">等待通电测试...</div>
+            <div class="verify-strip" id="verify-not">选一个方案通电测试...</div>
           </div>
 
           <div class="puzzle-block" id="puzzle-and">
             <div class="puzzle-title">
-              <span>挑战 ②：造出 <strong>AND 门（与门）</strong></span>
+              <span>挑战 ②：造出 <strong>AND 门（全 1 才亮，正好和 NAND 相反！）</strong></span>
               <span class="puzzle-status" id="status-and">未通关</span>
             </div>
-            <p class="puzzle-desc">目标：A 和 B 同时为 1 才输出 1（正好和 NAND 相反！）。你会怎么串联刚才的积木？</p>
             <div class="option-row">
-              <button class="opt-btn" data-puzzle="and" data-choice="double">先 NAND(A, B)，再接一个 NOT 门翻转！</button>
-              <button class="opt-btn" data-puzzle="and" data-choice="same">直接把 A 和 B 并联进两个 NAND</button>
+              <button class="opt-btn" data-puzzle="and" data-choice="double">先算 NAND(A, B)，再接一个 NOT 门负负得正！</button>
+              <button class="opt-btn" data-puzzle="and" data-choice="same">直接并联两个 NAND</button>
             </div>
-            <div class="verify-strip" id="verify-and">等待通电测试...</div>
-          </div>
-
-          <div class="lore-box">
-            💡 <strong>架构师冷知识</strong>：既然 <code>NOT</code> 和 <code>AND</code> 都能用 NAND 拼出来，<code>OR</code> 和 <code>XOR</code> 也就全解锁了——这就是为什么现代芯片能从“单一开关”演化出整个 AI 文明！
+            <div class="verify-strip" id="verify-and">选一个方案通电测试...</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== LEVEL 2: 8-BIT 行波进位加法器 ==================== -->
+    <!-- ==================== LEVEL 2: 二进制能量炮（30秒秒懂二进制！） ==================== -->
     <section class="level-panel" id="level-2">
-      <div class="mission-banner">
+      <div class="mission-banner cannon-banner">
         <div>
-          <h2>🔥 LV.2 电流算数：8-Bit 行波进位加法器（Ripple-Carry Adder）</h2>
-          <p>把 8 个全加器排成一排，点击【发射电流脉冲】，亲眼看<strong>进位（Carry）像多米诺骨牌一样从右往左奔涌</strong>！</p>
+          <h2>🎯 LV.2 二进制能量炮：30 秒本能秒懂二进制！</h2>
+          <p>芯片里只有 4 座能量塔，威力分别是 <strong>8、4、2、1</strong>。点亮对应炮塔凑出前方目标的护盾值，一炮轰碎它！</p>
         </div>
         <div class="mission-goals">
-          <div class="goal-item" id="g2-sum42">⬜ 任务 A：算出 23 + 19 = 42</div>
-          <div class="goal-item" id="g2-ovf">⬜ 任务 B：故意触发一次 8-Bit 溢出（和 ≥ 256）</div>
+          <div class="goal-item" id="g2-hits">⬜ 任务：连续轰碎 4 个护盾目标 (<span id="g2-hit-num">0</span>/4)</div>
         </div>
       </div>
 
-      <div class="card adder-stage">
-        <div class="preset-bar">
-          <span class="hint">快捷实验预设：</span>
-          <button class="pill-btn" data-preset="23,19">🧪 任务 A：23 + 19</button>
-          <button class="pill-btn" data-preset="200,100">💥 任务 B：200 + 100 (溢出!)</button>
-          <button class="pill-btn" data-preset="255,1">🌊 极限多米诺：255 + 1 (8连进位!)</button>
-          <button class="pill-btn" id="l2-random">🎲 随机数字</button>
-          <button class="primary-btn" id="l2-run-btn">⚡ 发射电流脉冲</button>
-        </div>
-
-        <!-- 两个 8 位二进制拨码排 -->
-        <div class="bit-input-rows">
-          <div class="bit-row">
-            <div class="row-tag">输入 A = <strong id="l2-dec-a">23</strong></div>
-            <div class="bit-switches" id="l2-bits-a"></div>
+      <div class="card cannon-panel">
+        <div class="cannon-scoreboard">
+          <div class="cs-box target-box">
+            <span>🎯 目标护盾值</span>
+            <strong id="l2-target-val">13</strong>
           </div>
-          <div class="bit-row">
-            <div class="row-tag">输入 B = <strong id="l2-dec-b">19</strong></div>
-            <div class="bit-switches" id="l2-bits-b"></div>
+          <div class="cs-vs">VS</div>
+          <div class="cs-box power-box">
+            <span>⚡ 当前总火力</span>
+            <strong id="l2-current-val">0</strong>
+            <small id="l2-formula-text">0 + 0 + 0 + 0 = 0</small>
+          </div>
+          <div class="cs-box bin-box">
+            <span>💻 芯片看到的二进制</span>
+            <strong id="l2-bin-text">0000</strong>
+            <small>亮=1，灭=0，原来这么简单！</small>
           </div>
         </div>
 
-        <!-- 8 颗全加器芯片阵列 -->
-        <div class="adder-array-wrap">
-          <div class="overflow-box" id="l2-ovf-led">
-            <div class="ovf-title">OVERFLOW</div>
-            <div class="ovf-val" id="l2-ovf-val">0</div>
-            <div class="ovf-sub">第 9 位进位</div>
-          </div>
-          <div class="adder-cells" id="l2-adder-cells"></div>
+        <div class="cannon-switches">
+          <button class="tower-btn" data-bit="3">
+            <span class="t-weight">+8</span>
+            <span class="t-state" id="cb-state-3">关 (0)</span>
+          </button>
+          <button class="tower-btn" data-bit="2">
+            <span class="t-weight">+4</span>
+            <span class="t-state" id="cb-state-2">关 (0)</span>
+          </button>
+          <button class="tower-btn" data-bit="1">
+            <span class="t-weight">+2</span>
+            <span class="t-state" id="cb-state-1">关 (0)</span>
+          </button>
+          <button class="tower-btn" data-bit="0">
+            <span class="t-weight">+1</span>
+            <span class="t-state" id="cb-state-0">关 (0)</span>
+          </button>
         </div>
 
-        <!-- 底部实时遥测结果 -->
-        <div class="adder-footer">
-          <div class="result-readout">
-            <span>硬件输出结果：</span>
-            <strong class="big-num" id="l2-sum-dec">--</strong>
-            <code class="bit-code" id="l2-sum-bin">--------</code>
-          </div>
-          <div class="telemetry-badges">
-            <span class="tele-chip">本次翻转 NAND：<strong id="l2-nand-used">0</strong> 次</span>
-            <span class="tele-chip">约合晶体管开关：<strong id="l2-trans-used">0</strong> 次</span>
-          </div>
+        <div class="cannon-actions">
+          <button class="pill-btn" id="l2-clear-btn">清空炮塔</button>
+          <button class="pill-btn" id="l2-hint-btn">💡 给点提示</button>
+          <button class="primary-btn fire-btn" id="l2-fire-btn">🔥 发射 3D 激光炮！</button>
         </div>
       </div>
     </section>
 
-    <!-- ==================== LEVEL 3: AI 心脏 MAC 引擎 ==================== -->
+    <!-- ==================== LEVEL 3: 满 2 进 1 连击多米诺（秒懂加法器！） ==================== -->
     <section class="level-panel" id="level-3">
       <div class="mission-banner">
         <div>
-          <h2>🧠 LV.3 AI 心脏：MAC 乘累加引擎（帮 AI 决定今天带不带伞！）</h2>
-          <p>大模型 90% 的算力都在疯狂循环同一件事：<code>acc = acc + x × w</code>。拖动滑块改变天气，再试试左下角的<strong>两大芯片省电黑科技</strong>！</p>
+          <h2>💥 LV.3 满 2 进 1 连击多米诺：把加法器看透！</h2>
+          <p>小学算术是<strong>满 10 进 1</strong>；芯片只有 0 和 1，就像 2048 合成一样<strong>满 2 进 1</strong>！点【👣 单步慢放】一格格看懂，再点【⚡ 全速连击】看多米诺爆炸！</p>
         </div>
         <div class="mission-goals">
-          <div class="goal-item" id="g3-run">⬜ 任务 A：跑通 1 次纯逻辑门 AI 神经元推理</div>
-          <div class="goal-item" id="g3-eco">⬜ 任务 B：用 4-bit 量化或「遇 0 跳过」把能耗砍掉 45% 以上！</div>
+          <div class="goal-item" id="g3-basic">⬜ 任务 A：跑通 5 + 3 = 8（亲眼看 3 连进位！）</div>
+          <div class="goal-item" id="g3-combo">⬜ 任务 B：挑战 15 + 1 触发 4 连进位大爆表！</div>
         </div>
       </div>
 
-      <div class="mac-layout">
-        <!-- 左侧：天气输入与权重控制台 -->
-        <div class="card mac-controls">
-          <div class="card-header">
-            <span>🌦️ 神经元输入特征 (x) 与权重 (w)</span>
-            <button class="pill-btn" id="l3-reset">恢复默认</button>
+      <div class="card domino-stage">
+        <div class="preset-bar">
+          <span class="hint">精选好懂关卡：</span>
+          <button class="pill-btn" data-add-preset="1,1">🍼 新手热身：1 + 1 = 2</button>
+          <button class="pill-btn" data-add-preset="5,3">🔥 任务 A：5 + 3 = 8 (3连进位!)</button>
+          <button class="pill-btn" data-add-preset="15,1">💥 任务 B：15 + 1 (4连爆表!)</button>
+          <button class="pill-btn" id="l3-rand-add">🎲 随机 (0~15)</button>
+          <div class="action-group">
+            <button class="step-btn" id="l3-step-btn">👣 单步慢放（看懂每一步）</button>
+            <button class="primary-btn" id="l3-auto-btn">⚡ 连击全速发射</button>
           </div>
-
-          <div class="feature-list" id="l3-features">
-            <!-- JS 动态渲染滑块 -->
-          </div>
-
-          <div class="hardware-mods">
-            <div class="card-header" style="margin-bottom:10px">
-              <span>🛠️ 芯片黑科技改装拨杆（提前剧透优化！）</span>
-            </div>
-            <div class="mod-row">
-              <div>
-                <strong>输入精度位宽</strong>
-                <div class="hint">从 8-bit 压到 4-bit（体验 INT4 量化！）</div>
-              </div>
-              <div class="seg-control" id="l3-width-seg">
-                <button class="seg-btn active" data-width="8">8-bit</button>
-                <button class="seg-btn" data-width="4">4-bit ⚡省电</button>
-              </div>
-            </div>
-            <div class="mod-row">
-              <div>
-                <strong>零值跳过电路（Zero-Skipping）</strong>
-                <div class="hint">遇到特征或权重为 0 时直接休眠跳过乘法！</div>
-              </div>
-              <button class="toggle-pill" id="l3-zskip-btn" data-on="0">OFF</button>
-            </div>
-          </div>
-
-          <button class="primary-btn full-btn" id="l3-run-btn">🚀 启动 MAC 神经元脉冲推理</button>
         </div>
 
-        <!-- 右侧：MAC 芯片核心流水线可视化 -->
-        <div class="card mac-visual">
-          <div class="card-header">
-            <span>💎 Hardware MAC 核心实时透视</span>
-            <span class="hint">阈值 Threshold = 80</span>
+        <!-- 清晰 4 位输入（8 / 4 / 2 / 1） -->
+        <div class="domino-inputs">
+          <div class="bit-row">
+            <div class="row-tag">数字 A = <strong id="l3-dec-a">5</strong></div>
+            <div class="bit-switches-4" id="l3-bits-a"></div>
           </div>
-
-          <div class="mac-pipeline">
-            <div class="pipe-node" id="mac-node-in">
-              <div class="pipe-title">输入总线</div>
-              <div class="pipe-val" id="mac-cur-in">等待脉冲</div>
-              <div class="pipe-bits" id="mac-cur-in-bits">x · w</div>
-            </div>
-            <div class="pipe-arrow">➜</div>
-            <div class="pipe-node core-mul" id="mac-node-mul">
-              <div class="pipe-title">纯 NAND 乘法器</div>
-              <div class="pipe-val" id="mac-cur-prod">0</div>
-              <div class="pipe-bits" id="mac-cur-mul-tag">x × w</div>
-            </div>
-            <div class="pipe-arrow">➜</div>
-            <div class="pipe-node core-acc" id="mac-node-acc">
-              <div class="pipe-title">16-bit 累加器</div>
-              <div class="pipe-val" id="mac-cur-acc">0</div>
-              <div class="pipe-bits" id="mac-cur-acc-bits">0000000000000000</div>
-            </div>
+          <div class="bit-row">
+            <div class="row-tag">数字 B = <strong id="l3-dec-b">3</strong></div>
+            <div class="bit-switches-4" id="l3-bits-b"></div>
           </div>
+        </div>
 
-          <!-- 能量条与阈值判定 -->
-          <div class="meter-box">
-            <div class="meter-head">
-              <span>神经元激活能量槽（满 80 触发带伞决策）</span>
-              <strong id="mac-score-label">0 / 80</strong>
-            </div>
-            <div class="meter-track">
-              <div class="meter-fill" id="mac-score-bar" style="width: 0%"></div>
-              <div class="meter-threshold" title="激活阈值 = 80"></div>
-            </div>
+        <!-- 4 档清晰加法器 + 16 爆表灯 -->
+        <div class="domino-track">
+          <div class="overflow-box" id="l3-ovf-led">
+            <div class="ovf-title">💥 16 爆表</div>
+            <div class="ovf-val" id="l3-ovf-val">0</div>
+            <div class="ovf-sub">超过 15 装不下</div>
           </div>
+          <div class="domino-cells" id="l3-cells"></div>
+        </div>
 
-          <!-- AI 最终决策灯箱 -->
-          <div class="decision-card" id="l3-decision">
-            <div class="dec-icon" id="l3-dec-icon">🤖</div>
-            <div>
-              <div class="dec-title" id="l3-dec-title">等待推理启动...</div>
-              <div class="dec-sub" id="l3-dec-sub">点击左侧按钮，观察纯 NAND 门如何算出 AI 决策</div>
-            </div>
+        <!-- 大白话单步实时解说盒 -->
+        <div class="step-narration" id="l3-narration">
+          💡 点击右上角 <strong>【👣 单步慢放】</strong>，我会从最右边（权重 1）开始，一步步用大白话带你看完“满 2 进 1”是怎么把 5 + 3 变成 8 的！
+        </div>
+
+        <div class="adder-footer">
+          <div class="result-readout">
+            <span>4 位芯片结果：</span>
+            <strong class="big-num" id="l3-sum-dec">--</strong>
+            <code class="bit-code" id="l3-sum-bin">----</code>
+            <span class="formula-pill" id="l3-sum-formula"></span>
           </div>
-
-          <!-- 芯片能耗遥测仪表 -->
-          <div class="energy-panel">
-            <div class="energy-item">
-              <span>本轮 NAND 翻转</span>
-              <strong id="l3-total-nands">0</strong>
-            </div>
-            <div class="energy-item">
-              <span>晶体管开关</span>
-              <strong id="l3-total-trans">0</strong>
-            </div>
-            <div class="energy-item">
-              <span>相比 8-bit 基准省电</span>
-              <strong id="l3-eco-save" class="accent-green">0%</strong>
-            </div>
+          <div class="telemetry-badges">
+            <span class="tele-chip">真实 NAND 触发：<strong id="l3-nand-used">0</strong> 次</span>
+            <span class="tele-chip">本轮最高连击：<strong id="l3-combo-max">0x</strong></span>
           </div>
-
-          <!-- 逐步日志 -->
-          <div class="step-log" id="l3-log"></div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== LEVEL 4: BOSS 爆缸危机 ==================== -->
+    <!-- ==================== LEVEL 4: BOSS AI 芯片过热大作战（5波生存挑战！） ==================== -->
     <section class="level-panel" id="level-4">
       <div class="mission-banner danger-banner">
         <div>
-          <h2>🚨 BOSS 关：解救 AI 芯片「混合精度」爆缸危机！</h2>
-          <p>事故警报：芯片正在高速计算 <code>20 × 20 = 400</code>，但产品经理为了省面积把累加器砍成了 <strong>8-bit</strong>！先点击测试亲眼目睹事故，再亲手升级芯片架构救场！</p>
+          <h2>🔥 BOSS 关：AI 芯片过热大作战（5 波 AI 订单生存挑战！）</h2>
+          <p>你是这颗 3D AI 芯片的总控指挥官！每波来袭的 AI 订单都有不同陷阱（<strong>过热、大量 0 像素、大数爆缸</strong>），用你的 3 大硬件神技化险为夷！</p>
         </div>
         <div class="mission-goals">
-          <div class="goal-item" id="g4-crash">⬜ 步骤 1：运行 8-bit 芯片，复现硬件溢出事故</div>
-          <div class="goal-item" id="g4-fix">⬜ 步骤 2：升级累加器位宽，让计算误差归零！</div>
+          <div class="goal-item" id="g4-waves">⬜ 生存挑战：成功化解全部 5 波 AI 危机 (<span id="g4-wave-num">0</span>/5)</div>
         </div>
       </div>
 
-      <div class="card boss-stage" id="boss-card">
-        <div class="boss-top">
-          <div class="boss-equation">
-            <div class="eq-item">
-              <label>输入 x</label>
-              <input type="number" id="l4-x" value="20" min="1" max="255" />
+      <div class="boss-battle-grid">
+        <!-- 左侧：实时来袭 AI 订单雷达 + 温度计 -->
+        <div class="card battle-radar">
+          <div class="card-header">
+            <span>📡 来袭 AI 任务雷达</span>
+            <span class="wave-badge" id="l4-wave-badge">第 1 / 5 波</span>
+          </div>
+
+          <div class="temp-meter">
+            <div class="meter-head">
+              <span>🌡️ 芯片核心温度（达到 100°C 会烧毁！）</span>
+              <strong id="l4-temp-val">42°C · 安全</strong>
             </div>
-            <span class="eq-op">×</span>
-            <div class="eq-item">
-              <label>权重 w</label>
-              <input type="number" id="l4-w" value="20" min="1" max="255" />
-            </div>
-            <span class="eq-op">=</span>
-            <div class="eq-item expected">
-              <label>数学正确答案</label>
-              <strong id="l4-expected">400</strong>
+            <div class="meter-track">
+              <div class="temp-fill" id="l4-temp-bar" style="width: 42%"></div>
             </div>
           </div>
 
-          <div class="boss-arch-box">
-            <div class="arch-title">🔧 芯片累加器位宽改造</div>
+          <div class="order-card" id="l4-order-card">
+            <div class="order-tag" id="l4-order-tag">准备迎战</div>
+            <h3 id="l4-order-title">点击下方【🚀 开始 5 波芯片保卫战】！</h3>
+            <p id="l4-order-desc">你会亲身体验真实 AI 芯片工程师最常用的三大绝招：<strong>4-bit 量化降温</strong>、<strong>零值跳过省电</strong>、<strong>16-bit 混合精度防爆缸</strong>！</p>
+            <div class="order-math" id="l4-order-math">当前算力负载预览：等待接单...</div>
+          </div>
+
+          <div class="battle-log" id="l4-battle-log">
+            <div class="log-line">🤖 小硅：别紧张！每一波我都会提示你风险在哪，调好右边 3 个开关，点【⚡ 执行本波计算】就能迎战！</div>
+          </div>
+        </div>
+
+        <!-- 右侧：3 大芯片架构神技控制台 -->
+        <div class="card battle-console">
+          <div class="card-header">
+            <span>🎛️ AI 芯片架构总控台（实时驱动上方 3D 芯片！）</span>
+          </div>
+
+          <div class="skill-card">
+            <div class="skill-info">
+              <strong>① 输入位宽（量化开关）</strong>
+              <p>切到 <code>4-bit</code>：3D 核心瞬间缩小，能耗和发热量直降 46%！</p>
+            </div>
+            <div class="seg-control" id="l4-width-seg">
+              <button class="seg-btn active" data-w="8">8-bit 标准</button>
+              <button class="seg-btn" data-w="4">4-bit ❄️降温省电</button>
+            </div>
+          </div>
+
+          <div class="skill-card">
+            <div class="skill-info">
+              <strong>② 零值跳过（Zero-Skipping 护盾）</strong>
+              <p>遇到含 <code>0</code> 的稀疏数据时张开翡翠护盾，直接跳过乘法白嫖 0 耗电！</p>
+            </div>
+            <button class="toggle-pill" id="l4-zskip-btn">OFF</button>
+          </div>
+
+          <div class="skill-card">
+            <div class="skill-info">
+              <strong>③ 累加器位宽（防爆缸扩展槽）</strong>
+              <p>算大数（乘积 &gt; 255）必须升起右侧 <code>16-bit</code> 金色模块，否则直接爆缸算错！</p>
+            </div>
             <div class="seg-control" id="l4-acc-seg">
-              <button class="seg-btn active danger" data-acc="8">8-bit (最大 255 💥)</button>
-              <button class="seg-btn" data-acc="16">16-bit (最大 65,535)</button>
-              <button class="seg-btn" data-acc="24">24-bit (混合精度奢华版)</button>
+              <button class="seg-btn active danger" data-acc="8">8-bit (上限255)</button>
+              <button class="seg-btn" data-acc="16">16-bit 🛡️防爆缸</button>
             </div>
           </div>
-        </div>
 
-        <!-- 芯片运行监控屏 -->
-        <div class="boss-monitor" id="boss-monitor">
-          <div class="monitor-status" id="l4-status-banner">🟡 待命：点击下方按钮向芯片通电</div>
-          <div class="monitor-grid">
-            <div class="mon-cell">
-              <span>硬件实际输出</span>
-              <strong class="mon-big" id="l4-hw-out">--</strong>
-            </div>
-            <div class="mon-cell">
-              <span>计算误差</span>
-              <strong class="mon-big" id="l4-err">--</strong>
-            </div>
-            <div class="mon-cell">
-              <span>累加器寄存器比特状态</span>
-              <code class="mon-bits" id="l4-bits">--------</code>
-            </div>
+          <div class="battle-btns">
+            <button class="primary-btn full-btn fire-btn" id="l4-action-btn">🚀 开始 5 波芯片保卫战！</button>
           </div>
-          <div class="boss-explain" id="l4-explain">
-            提示：8 位二进制最多只能表示 0~255。超出 255 的高位电信号会直接“掉出芯片边界”！
-          </div>
-        </div>
 
-        <div class="boss-actions">
-          <button class="primary-btn big-btn" id="l4-run-btn">⚡ 通电测试当前芯片架构</button>
-        </div>
-
-        <!-- 全关通关证书（通关后展开） -->
-        <div class="victory-card hidden" id="victory-card">
-          <div class="vic-trophy">🏆</div>
-          <h3>恭喜通关！已解锁徽章：【AI 芯片心脏架构师】</h3>
-          <p>你已经亲手从 <strong>1 个 NAND 逻辑门</strong> 一路搭到 <strong>8-bit 加法器 → AI 心脏 MAC → 混合精度防溢出架构</strong>，还提前摸到了 INT4 量化与零值跳过的省电秘密！</p>
-          <div class="vic-stats" id="vic-stats"></div>
-          <div class="vic-next">
-            🚀 <strong>下一章预告 · 第 2 关《内存墙保卫战》</strong>：把芯片装上时钟节拍、片上 SRAM 和片外显存 DRAM，亲眼看看为什么算力芯片常常闲着发呆、全在等显存搬数据！
+          <div class="victory-card hidden" id="victory-card">
+            <div class="vic-trophy">🏆</div>
+            <h3>全关制霸！解锁【3D AI 芯片总指挥官】</h3>
+            <p>恭喜！你刚才在游戏里不知不觉吃透了：<strong>NAND 逻辑门 → 二进制编码 → 满 2 进 1 加法器 → MAC 算力引擎 → 量化 / 稀疏跳过 / 混合精度防溢出</strong>！</p>
+            <div class="vic-stats" id="vic-stats"></div>
+            <button class="pill-btn" id="l4-replay-btn">🔄 再来一局冲更高分！</button>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- 浮动通关提示 Toast -->
   <div class="toast-container" id="toast-container"></div>
 
   <script src="vendor/three.min.js"></script>

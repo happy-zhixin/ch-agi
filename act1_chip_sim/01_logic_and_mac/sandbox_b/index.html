@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B 计划 · 亲手搭芯片（Chip Builder Lab）</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 极简顶栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🧩</div>
+      <div>
+        <div class="title">CHIP BUILDER <span class="badge">B 计划 · 亲手造芯片</span></div>
+        <div class="sub">像搭乐高一样亲手连线，从 1 颗 NAND 门造出 AI 芯片最小细胞</div>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <div class="progress-pill">已亲手造出：<strong id="cleared-num">0</strong> / 6 颗芯片</div>
+      <button class="ghost-btn" id="sound-btn">🔊 音效</button>
+    </div>
+  </header>
+
+  <!-- 6 关极简阶梯导航 -->
+  <nav class="level-strip" id="level-strip"></nav>
+
+  <!-- 主工作区：左 64% 连线电路板 + 右 36% 实时 3D & 真值表验收 -->
+  <main class="workspace">
+    <!-- 左侧：核心电路搭建画布 -->
+    <section class="board-card">
+      <div class="board-header">
+        <div>
+          <h2 id="lvl-title">1. NOT 非门</h2>
+          <p id="lvl-tagline">用 1 颗 NAND 门，把输入信号反过来（0变1，1变0）</p>
+        </div>
+        <div class="board-actions">
+          <button class="ghost-btn" id="btn-clear-wires">✂️ 清空连线</button>
+          <button class="ghost-btn" id="btn-reset-level">🔄 重置本关</button>
+        </div>
+      </div>
+
+      <!-- 极简操作引导条 -->
+      <div class="howto-bar">
+        <span><strong>连线</strong>：点右侧圆点 ➜ 点左侧圆点</span>
+        <span><strong>拆线</strong>：直接点击导线</span>
+        <span><strong>通电测试</strong>：点击左侧输入开关</span>
+        <span><strong>排布</strong>：拖动芯片主体</span>
+      </div>
+
+      <!-- SVG 交互式电路板 -->
+      <div class="canvas-wrap" id="canvas-wrap">
+        <svg id="circuit-svg" viewBox="0 0 680 390" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <pattern id="grid-pat" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(56,189,248,0.08)" stroke-width="1" />
+            </pattern>
+            <filter id="glow-cyan" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+          <rect width="680" height="390" fill="url(#grid-pat)" />
+          <g id="layer-wires"></g>
+          <g id="layer-draft"></g>
+          <g id="layer-nodes"></g>
+        </svg>
+
+        <!-- 通关浮层 -->
+        <div class="clear-banner hidden" id="clear-banner">
+          <div class="cb-left">
+            <span class="cb-icon">🎉</span>
+            <div>
+              <strong id="cb-title">恭喜！你亲手造出了 NOT 门！</strong>
+              <div class="cb-sub" id="cb-sub">已自动封装为新积木，下一关可直接调用！</div>
+            </div>
+          </div>
+          <button class="next-btn" id="btn-next-level">进入下一关 ➜</button>
+        </div>
+      </div>
+
+      <!-- 底部零件箱 -->
+      <div class="palette-bar">
+        <span class="pal-label">🧱 零件箱（点击添加到主板）：</span>
+        <div class="pal-items" id="palette-items"></div>
+      </div>
+    </section>
+
+    <!-- 右侧：实时 3D 芯片预览 + 原理与真值表验收 -->
+    <aside class="side-col">
+      <!-- 实时 3D 同步芯片模型 -->
+      <div class="side-card">
+        <div class="side-header">
+          <span>🧊 3D 芯片实时成型预览</span>
+          <span class="muted-sm">左键拖拽旋转 · 滚轮缩放</span>
+        </div>
+        <div id="live-3d-mount" class="live-3d-mount"></div>
+      </div>
+
+      <!-- 原理卡片 + 实时真值表 -->
+      <div class="side-card verify-card">
+        <div class="side-header">
+          <span>📋 原理与真值表实时验收</span>
+          <button class="hint-btn" id="btn-toggle-hint">💡 原理提示</button>
+        </div>
+
+        <p class="principle-text" id="lvl-principle"></p>
+        <div class="hint-box hidden" id="lvl-hint-box"></div>
+
+        <div class="cycle-warn hidden" id="cycle-warn">
+          ⚠️ 检测到电路首尾相连形成死循环！请点击那根回环导线拆掉它。
+        </div>
+
+        <table class="truth-table" id="truth-table">
+          <thead><tr id="tt-head"></tr></thead>
+          <tbody id="tt-body"></tbody>
+        </table>
+      </div>
+    </aside>
+  </main>
+
+  <script src="../game/vendor/three.min.js"></script>
+  <script src="../game/sound_fx.js"></script>
+  <script src="circuit_core.js"></script>
+  <script src="preview3d.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

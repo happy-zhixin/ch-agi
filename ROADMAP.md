@@ -9,7 +9,8 @@
 
 - [x] **第 1 关：从 1 个逻辑门到 AI 芯片心脏（MAC）** — `act1_chip_sim/01_logic_and_mac/`
   - 用唯一的 `NAND` 门搭出所有基础逻辑门 → 8 位加法器 → 乘法器 → **MAC（乘累加单元）**
-  - 交互式网页游戏版已上线：`act1_chip_sim/01_logic_and_mac/game/index.html`（4 大闯关 + 电流特效 + 电子音效 + INT4/零值跳过体验）
+  - 交互式网页游戏版已上线：`act1_chip_sim/01_logic_and_mac/game/index.html`（2.0 3D 街机实验室）
+  - **B 计划亲手连线造芯片版已上线**：`act1_chip_sim/01_logic_and_mac/sandbox_b/index.html`（6 关亲手搭 NOT → AND → OR → XOR → 半加器 → 1-Bit MAC AI 细胞 + 实时 3D 成型预览）
   - 统计底层门翻转次数，初识“硬件能耗与位宽溢出”
 - [ ] **第 2 关：时钟、寄存器与片上存储（SRAM vs DRAM）**
   - 理解时钟节拍（Clock）、寄存器怎么记住状态

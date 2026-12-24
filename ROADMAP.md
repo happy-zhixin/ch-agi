@@ -12,9 +12,9 @@
   - 交互式网页游戏版已上线：`act1_chip_sim/01_logic_and_mac/game/index.html`（2.0 3D 街机实验室）
   - **B 计划亲手连线造芯片版已上线**：`act1_chip_sim/01_logic_and_mac/sandbox_b/index.html`（6 关亲手搭 NOT → AND → OR → XOR → 半加器 → 1-Bit MAC AI 细胞 + 实时 3D 成型预览）
   - 统计底层门翻转次数，初识“硬件能耗与位宽溢出”
-- [ ] **第 2 关：时钟、寄存器与片上存储（SRAM vs DRAM）**
-  - 理解时钟节拍（Clock）、寄存器怎么记住状态
-  - 模拟片上高速缓存（SRAM）和片外显存（DRAM）的速度差与能耗差
+- [x] **第 2 关：时钟、寄存器与片上存储（SRAM vs DRAM）** — `act1_chip_sim/02_memory_and_clock/`
+  - 极简核心 3 步交互实验已上线：`act1_chip_sim/02_memory_and_clock/index.html`
+  - 理解 1-Bit 寄存器锁存记忆 → MAC 时钟反馈闭环 → 亲眼实测片外显存 DRAM 内存墙 vs 片上 SRAM 权重复用（提速 3.8 倍、省电 81%）
 - [ ] **第 3 关：迷你 AI 芯片 v1.0（脉动阵列 + 指令集 + 可视化仪表盘）**
   - 把多个 MAC 拼成微型 **脉动阵列（类 Google TPU 架构）**
   - 设计极简指令集（`LOAD` / `MATMUL` / `RELU` / `STORE`）

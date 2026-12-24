@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第一幕 · 第 2 关：记忆、时钟与内存墙</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🧠</div>
+      <div>
+        <div class="title">ACT 1 · LAB 02 <span class="badge">记忆 · 时钟 · 内存墙</span></div>
+        <div class="sub">极简核心 3 步：让芯片拥有记忆 → 接上时钟自动算 → 亲眼撞上“内存墙”</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="progress-pill">本关进度：<strong id="cleared-num">0</strong> / 3</div>
+      <a class="ghost-btn" href="../01_logic_and_mac/sandbox_b/index.html" style="text-decoration:none">← 回第 1 关</a>
+    </div>
+  </header>
+
+  <!-- 3 步极简导航 -->
+  <nav class="step-nav">
+    <button class="step-tab active" data-step="1">
+      <span>1. 造记忆：1-Bit 寄存器</span>
+      <span class="tab-mark" id="mark-1">进行中</span>
+    </button>
+    <button class="step-tab" data-step="2">
+      <span>2. 接时钟：MAC 自动闭环</span>
+      <span class="tab-mark" id="mark-2">待体验</span>
+    </button>
+    <button class="step-tab" data-step="3">
+      <span>3. 撞上内存墙：SRAM vs DRAM</span>
+      <span class="tab-mark" id="mark-3">核心重头戏</span>
+    </button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ==================== 实验 1：1-Bit 寄存器（芯片如何记住 0 和 1） ==================== -->
+    <section class="panel active" id="step-1">
+      <div class="intro-bar">
+        <div>
+          <h2>1. 芯片怎么记住一个 0 或 1？（寄存器 Register + 时钟 Clock）</h2>
+          <p>第 1 关的逻辑门一断输入就忘了。芯片记住数据的秘密是：<strong>用两颗门首尾互咬兜圈子锁住电流</strong>，只在敲下 <strong>时钟节拍（Clock）</strong> 的那一瞬间才允许改写！</p>
+        </div>
+        <div class="goal-chip" id="goal-1">⬜ 目标：把 1 锁进寄存器，再把输入改回 0，亲眼看它纹丝不动！</div>
+      </div>
+
+      <div class="card">
+        <div class="reg-diagram">
+          <!-- 输入区 -->
+          <div class="reg-col">
+            <div class="box-title">输入数据 Data</div>
+            <button class="big-switch" id="s1-data-btn">
+              <span class="sw-val" id="s1-data-val">0</span>
+              <span class="sw-sub">点击切换 0 / 1</span>
+            </button>
+          </div>
+
+          <div class="wire-h" id="s1-wire-in">
+            <span class="wire-tag">输入线</span>
+          </div>
+
+          <!-- 时钟闸门 -->
+          <div class="reg-col">
+            <div class="box-title">时钟闸门 Clock</div>
+            <button class="clock-btn" id="s1-clock-btn">
+              <span>⏱️ 敲一拍 Clock</span>
+              <small>瞬间开门写入！</small>
+            </button>
+          </div>
+
+          <div class="wire-h" id="s1-wire-mid">
+            <span class="wire-tag">锁存通道</span>
+          </div>
+
+          <!-- 互咬记忆核心 -->
+          <div class="reg-core" id="s1-core">
+            <div class="core-label">1-Bit 寄存器核心</div>
+            <div class="core-loop">↻ 内部双门互咬维持</div>
+            <div class="core-val" id="s1-stored-val">0</div>
+            <div class="core-state" id="s1-state-text">已锁定：无视外部输入变化</div>
+          </div>
+        </div>
+
+        <div class="explain-box" id="s1-explain">
+          💡 <strong>动手试试</strong>：① 先把左边 <code>Data</code> 点成 <strong>1</strong> → ② 按中间 <strong>【⏱️ 敲一拍 Clock】</strong> 把 1 锁进右边寄存器 → ③ 再把左边 <code>Data</code> 改回 <strong>0</strong>，观察右边是不是牢牢记住了 1！
+        </div>
+
+        <div class="next-row hidden" id="s1-next-row">
+          <span>✅ 顿悟达成！你现在懂了内存最小单位（1-Bit 寄存器）的工作原理！</span>
+          <button class="primary-btn" data-goto="2">进入第 2 步：给 MAC 接上时钟 ➜</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 实验 2：MAC + 寄存器 + 时钟自动闭环 ==================== -->
+    <section class="panel" id="step-2">
+      <div class="intro-bar">
+        <div>
+          <h2>2. 给第 1 关的 MAC 接上寄存器：芯片开始“自己一步步算”！</h2>
+          <p>把寄存器接在 MAC 输出口并连回 <code>旧累加</code>——每敲一下时钟，寄存器就把上一拍的得分自动喂回 MAC。<strong>CPU/GPU 的 3GHz 主频，就是每秒敲 30 亿次这个按钮！</strong></p>
+        </div>
+        <div class="goal-chip" id="goal-2">⬜ 目标：敲 4 拍时钟，让闭环自动算出神经元总分 105！</div>
+      </div>
+
+      <div class="card">
+        <!-- 待计算队列 -->
+        <div class="queue-strip" id="s2-queue"></div>
+
+        <!-- 清晰的 MAC -> Register 反馈闭环 SVG + 卡片 -->
+        <div class="loop-stage">
+          <div class="loop-node" id="s2-node-in">
+            <div class="ln-title">本拍输入 (x × w)</div>
+            <div class="ln-val" id="s2-in-val">等待第 1 拍</div>
+            <div class="ln-sub" id="s2-in-sub">第 0 / 4 拍</div>
+          </div>
+
+          <div class="loop-arrow">➜</div>
+
+          <div class="loop-node mac-node" id="s2-node-mac">
+            <div class="ln-title">你的 MAC 心脏</div>
+            <div class="ln-val" id="s2-mac-formula">old + x×w</div>
+            <div class="ln-sub">1 个时钟节拍完成！</div>
+          </div>
+
+          <div class="loop-arrow">➜</div>
+
+          <div class="loop-node reg-node" id="s2-node-reg">
+            <div class="ln-title">累加寄存器 Register</div>
+            <div class="ln-val" id="s2-reg-val">0</div>
+            <div class="ln-sub">锁住结果，自动喂回 MAC ↺</div>
+          </div>
+        </div>
+
+        <div class="feedback-bar" id="s2-feedback-bar">
+          ↺ 反馈回路：寄存器当前值 <strong id="s2-fb-val">0</strong> 已就位，正自动送回 MAC 的「旧累加」输入口！
+        </div>
+
+        <div class="ctrl-row">
+          <button class="ghost-btn" id="s2-reset-btn">🔄 清零重置</button>
+          <button class="clock-btn inline-clock" id="s2-tick-btn">⏱️ 敲下一拍时钟（第 1 拍）</button>
+        </div>
+
+        <div class="next-row hidden" id="s2-next-row">
+          <span>✅ 闭环跑通！4 拍自动算完 42 → 87 → 95 → 105！但等等——数据从哪来？</span>
+          <button class="primary-btn" data-goto="3">进入第 3 步：直面 AI 芯片最大敌人「内存墙」➜</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 实验 3：SRAM vs DRAM（内存墙实测！） ==================== -->
+    <section class="panel" id="step-3">
+      <div class="intro-bar warn-bar">
+        <div>
+          <h2>3. 亲眼撞上「内存墙」：为什么 AI 芯片最贵的是显存，而不是算力？</h2>
+          <p>同一份 <strong>8 次 AI 计算任务</strong>（重复使用同一组权重）。MAC 算 1 次只要 <strong>1 拍</strong>，但去芯片外面的 <strong>显存 DRAM</strong> 拿 1 次数据要等 <strong>20 拍、耗电 100 倍</strong>！亲手跑一遍对比两种架构！</p>
+        </div>
+        <div class="goal-chip" id="goal-3">⬜ 目标：分别运行【无缓存直连 DRAM】与【片上 SRAM 复用】，亲眼看差距！</div>
+      </div>
+
+      <div class="card">
+        <!-- 架构切换与运行栏 -->
+        <div class="mem-toolbar">
+          <div class="arch-tabs" id="s3-arch-tabs">
+            <button class="arch-btn active" data-arch="dram">
+              <strong>方案 A：直连片外显存 DRAM（无缓存）</strong>
+              <small>每次都要跑远路取数据：20 拍 / 耗能 100</small>
+            </button>
+            <button class="arch-btn" data-arch="sram">
+              <strong>方案 B：片上高速缓存 SRAM 复用（AI 芯片秘诀）</strong>
+              <small>先搬一次进片上，后续秒取：2 拍 / 耗能 5</small>
+            </button>
+          </div>
+          <button class="primary-btn run-mem-btn" id="s3-run-btn">▶ 启动 8 次计算实测</button>
+        </div>
+
+        <!-- 极简直观的芯片内部距离与搬运可视化 -->
+        <div class="mem-highway">
+          <div class="mem-box dram-box" id="s3-dram-box">
+            <div class="mb-title">片外显存 DRAM</div>
+            <div class="mb-spec">容量大 · 很远 · 慢(20拍) · 费电(100)</div>
+          </div>
+
+          <div class="bus-track" id="s3-bus-dram">
+            <div class="bus-label" id="s3-dram-label">片外显存总线（长途卡脖子！）</div>
+            <div class="packet hidden" id="s3-pkt-dram">📦</div>
+          </div>
+
+          <div class="chip-boundary">
+            <div class="boundary-tag">芯片内部（硅片边界）</div>
+            <div class="inside-chip">
+              <div class="mem-box sram-box" id="s3-sram-box">
+                <div class="mb-title">片上缓存 SRAM</div>
+                <div class="mb-spec">就在旁边 · 极快(2拍) · 省电(5)</div>
+                <div class="sram-status" id="s3-sram-status">缓存：空</div>
+              </div>
+
+              <div class="bus-track short-bus">
+                <div class="bus-label">片上直连</div>
+                <div class="packet hidden" id="s3-pkt-sram">⚡</div>
+              </div>
+
+              <div class="mem-box mac-box" id="s3-mac-box">
+                <div class="mb-title">你的 MAC 心脏</div>
+                <div class="mb-spec">算 1 次仅需 1 拍 · 耗能 1</div>
+                <div class="mac-state" id="s3-mac-state">空闲待命</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 实时时间线对比条：红色=干等显存搬运，青色=真正干活算力 -->
+        <div class="timeline-box">
+          <div class="tl-head">
+            <span>时钟时间线透视（<span class="dot-red">■</span> 等显存搬数据 &nbsp; <span class="dot-amber">■</span> 读片上SRAM &nbsp; <span class="dot-cyan">■</span> MAC 真正干活）</span>
+            <strong id="s3-step-prog">进度：0 / 8 次计算</strong>
+          </div>
+          <div class="timeline-strip" id="s3-timeline"></div>
+        </div>
+
+        <!-- 双方案硬核跑分对比表 -->
+        <div class="compare-grid">
+          <div class="cmp-card" id="cmp-dram">
+            <div class="cmp-title">方案 A：直连片外 DRAM</div>
+            <div class="cmp-metrics">
+              <div><span>总耗时</span><strong id="m-dram-cycles">--</strong></div>
+              <div><span>MAC 干活占比</span><strong id="m-dram-util">--</strong></div>
+              <div><span>搬运+计算能耗</span><strong id="m-dram-energy">--</strong></div>
+            </div>
+          </div>
+
+          <div class="cmp-card highlight" id="cmp-sram">
+            <div class="cmp-title">方案 B：片上 SRAM 权重复用</div>
+            <div class="cmp-metrics">
+              <div><span>总耗时</span><strong id="m-sram-cycles">--</strong></div>
+              <div><span>MAC 干活占比</span><strong id="m-sram-util">--</strong></div>
+              <div><span>搬运+计算能耗</span><strong id="m-sram-energy">--</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="explain-box" id="s3-explain">
+          💡 先点右上角 <strong>【▶ 启动 8 次计算实测】</strong> 跑一遍方案 A，亲眼看时间线上那一大片触目惊心的红色（MAC 95% 的时间都在摸鱼等显存！）——然后再切到方案 B 看看提速多少倍！
+        </div>
+
+        <div class="next-row hidden" id="s3-next-row">
+          <span>🏆 第 2 关全部吃透！你已经彻底看懂了「寄存器 + 时钟 + 内存墙」三大硬件核心！下一关就是第一幕收官：把 MAC 排成 2×2 脉动阵列，造出迷你 AI 芯片 v1.0！</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../01_logic_and_mac/game/sound_fx.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -367,10 +367,10 @@
           drawSilkText(lx + 78, ly - 55, '-', 30);
         });
       } else {
-        // 底层纪念丝印（水平镜像以符合翻转观察视角）
+        // 底层纪念丝印（翻转板子从底面直视时正向可读）
         ctx.save();
-        ctx.translate(cw, 0);
-        ctx.scale(-1, 1);
+        ctx.translate(0, ch);
+        ctx.scale(1, -1);
         drawSilkText(1378, 1520, 'Ch AGI · 1-Bit MAC v1.0', 70);
         drawSilkText(1378, 1390, 'BOTTOM COPPER · 2-LAYER HAND ROUTED', 36, false);
         drawSilkText(1378, 220, 'Designed with EasyEDA Pro · JLCPCB Fab', 36, false);

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>真实 Verilog 硬件波形查看器 (解析 mini_tpu_wave.vcd)</title>
+  <style>
+    :root {
+      --bg: #050911;
+      --panel: #0b1220;
+      --border: rgba(52, 211, 153, 0.28);
+      --green: #22c55e;
+      --cyan: #22d3ee;
+      --amber: #fbbf24;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --mono: "JetBrains Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: var(--bg); color: var(--text); padding: 14px 16px 32px;
+    }
+    .wrap { max-width: 1220px; margin: 0 auto; }
+    .topbar {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 13px;
+      padding: 12px 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .title { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .tag {
+      font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .btn {
+      background: #132036; color: var(--text); border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer; text-decoration: none;
+    }
+    .btn:hover { border-color: var(--cyan); color: #fff; }
+    .meta-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      background: #08101c; border: 1px solid #1e293b; border-radius: 10px; padding: 8px 14px; margin-bottom: 12px;
+      font-family: var(--mono); font-size: 12.5px; color: var(--muted);
+    }
+    .meta-bar strong { color: var(--amber); }
+    .wave-card {
+      background: #02050a; border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden;
+    }
+    .wave-grid { display: grid; grid-template-columns: 270px 1fr; }
+    .sig-col { border-right: 1px solid #1e293b; background: #070d18; }
+    .sig-head, .canvas-head {
+      height: 34px; display: flex; align-items: center; padding: 0 12px;
+      font-family: var(--mono); font-size: 11.5px; color: var(--muted); border-bottom: 1px solid #1e293b;
+    }
+    .sig-row {
+      height: 52px; padding: 0 12px; border-bottom: 1px solid #0f1a2c;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .sig-name { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: #e2e8f0; }
+    .sig-desc { font-size: 10.5px; color: var(--muted); }
+    .sig-val {
+      font-family: var(--mono); font-size: 13px; font-weight: 800; color: #4ade80;
+      background: rgba(34, 197, 94, 0.12); padding: 3px 8px; border-radius: 6px; min-width: 48px; text-align: center;
+    }
+    .canvas-col { position: relative; overflow-x: auto; }
+    #wave-canvas { display: block; cursor: crosshair; }
+    .note-box {
+      margin-top: 12px; background: rgba(34, 211, 238, 0.08); border: 1px solid rgba(34, 211, 238, 0.28);
+      border-radius: 11px; padding: 11px 14px; font-size: 13px; color: #bae6fd; line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <div class="title">📈 真实硬件数字波形查看器 <span class="tag">LIVE VCD PARSER</span></div>
+        <div class="sub">100% 实时读取你电脑上 Icarus Verilog 刚仿真生成的真实文件：<code>mini_tpu_wave.vcd</code></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn" id="btn-reload">🔄 重新读取 VCD</button>
+        <a class="btn" href="../04_real_chip_tapeout/index.html">← 回终章动画</a>
+      </div>
+    </div>
+
+    <div class="meta-bar">
+      <span id="vcd-meta">正在读取真实 mini_tpu_wave.vcd ...</span>
+      <span>当前游标时刻：<strong id="cursor-time">0 ns</strong>（移动鼠标扫描查看每一拍芯片内部信号！）</span>
+    </div>
+
+    <div class="wave-card">
+      <div class="wave-grid">
+        <div class="sig-col">
+          <div class="sig-head">芯片信号引脚 / 内部铜线 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 当前值</div>
+          <div id="sig-list"></div>
+        </div>
+        <div class="canvas-col">
+          <div class="canvas-head">时间轴（单位：ns · 时钟周期 10ns = 100MHz · 黑底绿线 GTKWave 风格）</div>
+          <canvas id="wave-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="note-box">
+      🔍 <strong>怎么看这份真实的芯片波形（像真正的芯片工程师一样！）：</strong><br />
+      1. 把鼠标滑到 <strong>t = 25 ns</strong>：看到 <code>load_w = 1</code>，时钟上升沿一敲，4 个权重立刻锁进芯片；<br />
+      2. 滑到 <strong>t = 35 ns（第 1 拍）</strong>：<code>x_row0 = 1</code> 进场 → 内部铜线 <code>p_00_to_10</code> 立刻变成 <strong>2</strong>（苹果钱往下传！），<code>x_00_to_01</code> 变成 <strong>1</strong>（向右传给 B 超市！）；<br />
+      3. 滑到 <strong>t = 45 ns（第 2 拍）</strong>：<code>y_col0</code> 瞬间跳出 <strong>8</strong>！→ <strong>t = 55 ns（第 3 拍）</strong>：<code>y_col0 = 9</code> 且 <code>y_col1 = 9</code>！→ <strong>t = 65 ns（第 4 拍）</strong>：<code>y_col1 = 7</code>！
+    </div>
+  </div>
+
+  <script>
+    // 标准 IEEE 1364 VCD 文件解析器（解析 Icarus Verilog 真实输出）
+    function parseVCD(text) {
+      const lines = text.split(/\r?\n/);
+      const scopes = [];
+      const vars = {}; // id -> [{ path, name, width }]
+      let metaDate = "", metaVer = "", timescale = "1ps";
+      const changes = {}; // id -> [{ t, val }]
+      let curTime = 0;
+      let maxTime = 0;
+      let inDefs = true;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+
+        if (inDefs) {
+          if (line.startsWith("$scope")) {
+            const parts = line.split(/\s+/);
+            scopes.push(parts[2]);
+          } else if (line.startsWith("$upscope")) {
+            scopes.pop();
+          } else if (line.startsWith("$var")) {
+            const parts = line.split(/\s+/);
+            const width = Number(parts[2]);
+            const id = parts[3];
+            const name = parts[4];
+            const fullPath = scopes.concat(name).join(".");
+            if (!vars[id]) vars[id] = [];
+            vars[id].push({ path: fullPath, name, width });
+            if (!changes[id]) changes[id] = [];
+          } else if (line.startsWith("$date")) {
+            metaDate = (lines[i + 1] || "").trim();
+          } else if (line.startsWith("$version")) {
+            metaVer = (lines[i + 1] || "").trim();
+          } else if (line.startsWith("$timescale")) {
+            timescale = (lines[i + 1] || "").trim();
+          } else if (line.startsWith("$enddefinitions")) {
+            inDefs = false;
+          }
+          continue;
+        }
+
+        if (line.startsWith("#")) {
+          curTime = Number(line.slice(1));
+          if (curTime > maxTime) maxTime = curTime;
+        } else if (line.startsWith("b") || line.startsWith("B")) {
+          const [bStr, id] = line.slice(1).split(/\s+/);
+          if (changes[id]) {
+            const val = /^[01]+$/.test(bStr) ? parseInt(bStr, 2) : null;
+            changes[id].push({ t: curTime, val, raw: bStr });
+          }
+        } else if ("01xXzZ".includes(line[0])) {
+          const vChar = line[0];
+          const id = line.slice(1).trim();
+          if (changes[id]) {
+            const val = vChar === "1" ? 1 : vChar === "0" ? 0 : null;
+            changes[id].push({ t: curTime, val, raw: vChar });
+          }
+        }
+      }
+
+      // 映射到要展示的关键硬件引脚与内部铜线
+      const wantList = [
+        { match: "tb_mini_tpu_2x2.clk", label: "clk", desc: "100MHz 主时钟方波", bits: 1, color: "#22c55e" },
+        { match: "tb_mini_tpu_2x2.load_w", label: "load_w", desc: "装填权重指令 (1=锁存)", bits: 1, color: "#fbbf24" },
+        { match: "tb_mini_tpu_2x2.x_row0", label: "x_row0[7:0]", desc: "第1路输入(苹果: 1, 3)", bits: 8, color: "#38bdf8" },
+        { match: "tb_mini_tpu_2x2.x_row1", label: "x_row1[7:0]", desc: "第2路输入(香蕉: 2, 1)", bits: 8, color: "#38bdf8" },
+        { match: "tb_mini_tpu_2x2.dut.x_00_to_01", label: "dut.x_00_to_01", desc: "内部铜线: 上排右传 x", bits: 8, color: "#a78bfa" },
+        { match: "tb_mini_tpu_2x2.dut.p_00_to_10", label: "dut.p_00_to_10", desc: "内部铜线: 左列下传小票", bits: 16, color: "#a78bfa" },
+        { match: "tb_mini_tpu_2x2.y_col0", label: "y_col0[15:0]", desc: "A超市底部输出 (8, 9)", bits: 16, color: "#34d399" },
+        { match: "tb_mini_tpu_2x2.y_col1", label: "y_col1[15:0]", desc: "B超市底部输出 (9, 7)", bits: 16, color: "#34d399" },
+      ];
+
+      const signals = wantList.map((w) => {
+        let foundId = null;
+        for (const [id, list] of Object.entries(vars)) {
+          if (list.some((item) => item.path === w.match)) {
+            foundId = id;
+            break;
+          }
+        }
+        return { ...w, events: foundId ? changes[foundId] : [] };
+      });
+
+      return { metaDate, metaVer, timescale, maxTime: Math.max(maxTime, 76000), signals };
+    }
+
+    function valueAt(events, t) {
+      let cur = 0;
+      for (let i = 0; i < events.length; i++) {
+        if (events[i].t <= t) cur = events[i].val;
+        else break;
+      }
+      return cur;
+    }
+
+    let vcdData = null;
+    let cursorPs = 46000; // 默认停在第 2 拍 46ns (正好看到 y_col0=8!)
+
+    function renderAll() {
+      if (!vcdData) return;
+      const rowH = 52;
+      const padL = 16, padR = 24;
+      const canvas = document.getElementById("wave-canvas");
+      const width = Math.max(880, canvas.parentElement.clientWidth || 880);
+      const height = vcdData.signals.length * rowH + 24;
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+
+      const plotW = width - padL - padR;
+      const tToX = (t) => padL + (t / vcdData.maxTime) * plotW;
+
+      ctx.fillStyle = "#02050a";
+      ctx.fillRect(0, 0, width, height);
+
+      // 垂直网格线（每 10ns = 10000ps 一格）
+      ctx.font = "11px Consolas, monospace";
+      for (let t = 0; t <= vcdData.maxTime; t += 10000) {
+        const x = tToX(t);
+        ctx.strokeStyle = "rgba(148,163,184,0.14)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height - 20);
+        ctx.stroke();
+        ctx.fillStyle = "#64748b";
+        ctx.fillText(`${t / 1000}ns`, x - 12, height - 6);
+      }
+
+      // 逐行绘制真实波形
+      vcdData.signals.forEach((sig, idx) => {
+        const yTop = idx * rowH + 10;
+        const yBot = (idx + 1) * rowH - 10;
+        const yMid = (yTop + yBot) / 2;
+
+        ctx.strokeStyle = "#0f1a2c";
+        ctx.beginPath();
+        ctx.moveTo(0, (idx + 1) * rowH);
+        ctx.lineTo(width, (idx + 1) * rowH);
+        ctx.stroke();
+
+        const evs = sig.events;
+        if (!evs.length) return;
+
+        ctx.strokeStyle = sig.color;
+        ctx.lineWidth = 2;
+
+        if (sig.bits === 1) {
+          // 1-bit 数字方波
+          ctx.beginPath();
+          let prevY = evs[0].val ? yTop : yBot;
+          ctx.moveTo(tToX(0), prevY);
+          for (let k = 0; k < evs.length; k++) {
+            const x = tToX(evs[k].t);
+            const ny = evs[k].val ? yTop : yBot;
+            ctx.lineTo(x, prevY);
+            ctx.lineTo(x, ny);
+            prevY = ny;
+          }
+          ctx.lineTo(tToX(vcdData.maxTime), prevY);
+          ctx.stroke();
+        } else {
+          // 多位总线六边形波形块（标准 GTKWave 风格）
+          for (let k = 0; k < evs.length; k++) {
+            const t1 = evs[k].t;
+            const t2 = k + 1 < evs.length ? evs[k + 1].t : vcdData.maxTime;
+            const x1 = tToX(t1);
+            const x2 = tToX(t2);
+            const val = evs[k].val;
+            const active = val !== 0 && val !== null;
+
+            ctx.fillStyle = active ? "rgba(34,211,238,0.14)" : "rgba(15,23,42,0.5)";
+            ctx.strokeStyle = active ? sig.color : "#334155";
+            ctx.beginPath();
+            const sl = Math.min(5, (x2 - x1) / 3);
+            ctx.moveTo(x1, yMid);
+            ctx.lineTo(x1 + sl, yTop);
+            ctx.lineTo(x2 - sl, yTop);
+            ctx.lineTo(x2, yMid);
+            ctx.lineTo(x2 - sl, yBot);
+            ctx.lineTo(x1 + sl, yBot);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            if (x2 - x1 > 22) {
+              ctx.fillStyle = active ? "#f8fafc" : "#64748b";
+              ctx.font = active ? "bold 13px Consolas, monospace" : "12px Consolas, monospace";
+              ctx.textAlign = "center";
+              ctx.fillText(val === null ? "X" : String(val), (x1 + x2) / 2, yMid + 4);
+              ctx.textAlign = "left";
+            }
+          }
+        }
+      });
+
+      // 绘制交互游标红黄竖线
+      const cx = tToX(cursorPs);
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(cx, 0);
+      ctx.lineTo(cx, height - 20);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 更新左侧当前值列表
+      document.getElementById("cursor-time").textContent = `${(cursorPs / 1000).toFixed(1)} ns`;
+      const listEl = document.getElementById("sig-list");
+      listEl.innerHTML = vcdData.signals
+        .map((s) => {
+          const v = valueAt(s.events, cursorPs);
+          return `
+            <div class="sig-row">
+              <div>
+                <div class="sig-name" style="color:${s.color}">${s.label}</div>
+                <div class="sig-desc">${s.desc}</div>
+              </div>
+              <div class="sig-val">${v === null ? "X" : v}</div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function loadVCD() {
+      try {
+        const res = await fetch("mini_tpu_wave.vcd?t=" + Date.now());
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const text = await res.text();
+        vcdData = parseVCD(text);
+        document.getElementById("vcd-meta").innerHTML =
+          `✅ 已加载真实仿真波形 · 仿真器: <strong>${vcdData.metaVer}</strong> · 生成时间: <strong>${vcdData.metaDate}</strong> · 总时长: <strong>${vcdData.maxTime / 1000} ns</strong>`;
+        renderAll();
+      } catch (err) {
+        document.getElementById("vcd-meta").textContent = "❌ 读取 mini_tpu_wave.vcd 失败：" + err.message;
+      }
+    }
+
+    const canvas = document.getElementById("wave-canvas");
+    canvas.addEventListener("mousemove", (e) => {
+      if (!vcdData) return;
+      const r = canvas.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const ratio = Math.max(0, Math.min(1, (x - 16) / (canvas.width - 40)));
+      cursorPs = Math.round((ratio * vcdData.maxTime) / 1000) * 1000;
+      renderAll();
+    });
+
+    document.getElementById("btn-reload").addEventListener("click", loadVCD);
+    window.addEventListener("resize", renderAll);
+    loadVCD();
+  </script>
+</body>
+</html>

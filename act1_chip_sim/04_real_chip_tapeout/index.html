@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第一幕终章 · 真实 AI 芯片诞生与全链路实测</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🏭</div>
+      <div>
+        <div class="title">ACT 1 · FINALE <span class="badge">真实芯片设计流片 + 真实 AI 实跑</span></div>
+        <div class="sub">把前 3 关彻底串起来：看一颗真实芯片怎么从代码变成硅片，再用它亲手跑通一次真实图像识别！</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="progress-pill">终章进度：<strong id="cleared-num">0</strong> / 2</div>
+      <a class="ghost-btn" href="../03_mini_tpu/index.html" style="text-decoration:none">← 回第 3 关</a>
+    </div>
+  </header>
+
+  <nav class="step-nav">
+    <button class="step-tab active" data-tab="1">
+      <span>1. 真实芯片诞生记：从代码到台积电硅片（6 步动画）</span>
+      <span class="tab-mark" id="mark-1">进行中</span>
+    </button>
+    <button class="step-tab" data-tab="2">
+      <span>2. 芯片真实通电跑一次：手绘图像识别全链路透视！</span>
+      <span class="tab-mark" id="mark-2">终极实跑</span>
+    </button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ==================== TAB 1: 真实芯片设计到流片 6 步动画 ==================== -->
+    <section class="panel active" id="tab-1">
+      <div class="intro-bar">
+        <div>
+          <h2>1. 真实世界里，英伟达 / Google 的 AI 芯片是怎么一步步造出来的？</h2>
+          <p>你前 3 关学的 <code>NAND</code>、<code>MAC</code>、<code>SRAM</code>、<code>脉动阵列</code> 不是比喻——这就是真实工业界造芯片的 <strong>6 个真实阶段（IC Design → Tape-out 流片）</strong>！点播放看完整动画！</p>
+        </div>
+        <div class="tab1-btns">
+          <button class="ghost-btn" id="t1-reset-btn">🔄 重置</button>
+          <button class="ghost-btn" id="t1-step-btn">👣 看下一步 (1/6)</button>
+          <button class="primary-btn" id="t1-play-btn">▶ 自动慢放全流程</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <!-- 6 步真实流水线进度节点 -->
+        <div class="pipe-steps" id="t1-pipe-steps">
+          <div class="ps-item" data-s="1"><span class="ps-num">01</span><strong>架构设计</strong><small>定下 MAC 与缓存</small></div>
+          <div class="ps-item" data-s="2"><span class="ps-num">02</span><strong>写 Verilog</strong><small>真实硬件代码</small></div>
+          <div class="ps-item" data-s="3"><span class="ps-num">03</span><strong>逻辑综合</strong><small>翻译成 NAND 网表</small></div>
+          <div class="ps-item" data-s="4"><span class="ps-num">04</span><strong>布局布线</strong><small>画芯片地图 GDSII</small></div>
+          <div class="ps-item" data-s="5"><span class="ps-num">05</span><strong>EUV 光刻</strong><small>激光印上纯硅晶圆</small></div>
+          <div class="ps-item" data-s="6"><span class="ps-num">06</span><strong>封装出厂</strong><small>装壳焊 HBM 通电</small></div>
+        </div>
+
+        <!-- 真实视觉动态舞台 -->
+        <div class="fab-stage">
+          <div class="fab-visual" id="fab-visual">
+            <svg id="fab-svg" viewBox="0 0 620 300" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+          <div class="fab-detail">
+            <div class="fd-badge" id="fd-badge">等待开始</div>
+            <h3 id="fd-title">点击右上角【▶ 自动慢放全流程】观看芯片诞生！</h3>
+            <p id="fd-desc">你将亲眼看到：你在前 3 关学的每一个概念，在真实芯片公司和晶圆厂里分别落在哪一步！</p>
+            <div class="fd-real" id="fd-real">
+              💡 <strong>真实工业界对照</strong>：我们已经在项目里为你生成了一份真正可综合的 Verilog 芯片代码文件 <code>mini_tpu.v</code>！
+            </div>
+          </div>
+        </div>
+
+        <div class="next-row hidden" id="t1-next-row">
+          <span>✅ 芯片正式封装出厂！现在给这颗你亲手造的芯片插上电源，跑一次真正的 AI 图像识别！</span>
+          <button class="primary-btn" id="goto-tab-2">进入第 2 步：真实芯片通电跑一次 AI 任务 ➜</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 芯片通电真实跑一次 AI 图像识别 ==================== -->
+    <section class="panel" id="tab-2">
+      <div class="intro-bar green-bar">
+        <div>
+          <h2>2. 通电实跑！亲手画一个图案，看整颗芯片怎么把它认出来！</h2>
+          <p>在左边 <strong>4×4 像素板</strong> 上点选预设（或自己随手画一个 <strong>竖线 丨 / 横线 一 / 十字 十 / 方框 口</strong>），按下运行——亲眼看你前 3 关搭出的 <strong>DRAM → SRAM → MAC 阵列 → ReLU</strong> 全链路协同干活！</p>
+        </div>
+        <div class="goal-chip" id="goal-2">⬜ 目标：在真实芯片上跑通 1 次图像识别！</div>
+      </div>
+
+      <div class="run-grid">
+        <!-- 左侧：真实 4x4 手绘像素输入板 -->
+        <div class="card draw-card">
+          <div class="sec-title">🎨 现实世界输入：4×4 像素画板（点击格子涂色）</div>
+          <div class="preset-row">
+            <button class="pill-btn active" data-shape="vline">丨 竖线</button>
+            <button class="pill-btn" data-shape="hline">一 横线</button>
+            <button class="pill-btn" data-shape="cross">十 十字</button>
+            <button class="pill-btn" data-shape="box">口 方框</button>
+            <button class="pill-btn" id="btn-clear-grid">清空</button>
+          </div>
+
+          <div class="pixel-grid" id="pixel-grid"></div>
+
+          <div class="pixel-vec-box">
+            <span>传给芯片的 16 个真实数字：</span>
+            <code id="pixel-vec-text">[0,1,1,0, ...]</code>
+          </div>
+
+          <button class="primary-btn full-btn run-big" id="t2-run-btn">⚡ 在你的芯片上跑一次真实识别！</button>
+        </div>
+
+        <!-- 右侧：真实芯片内部 5 步全链路运行透视图 -->
+        <div class="card pipeline-card">
+          <div class="sec-title">🔬 芯片内部真实运行全链路透视</div>
+
+          <div class="hw-chain">
+            <div class="hw-stage" id="hw-s1">
+              <div class="hws-top"><strong>① 显存 DRAM</strong><span class="hws-tag" id="hws-t1">待命</span></div>
+              <div class="hws-body" id="hws-b1">等待接收 4×4 图像像素矩阵...</div>
+            </div>
+
+            <div class="hw-arrow">↓</div>
+
+            <div class="hw-stage" id="hw-s2">
+              <div class="hws-top"><strong>② 片上缓存 SRAM（装填 4 套真实特征权重！）</strong><span class="hws-tag" id="hws-t2">待命</span></div>
+              <div class="hws-body" id="hws-b2">准备把「竖线 / 横线 / 十字 / 方框」4 组检测权重锁进片上 SRAM...</div>
+            </div>
+
+            <div class="hw-arrow">↓</div>
+
+            <div class="hw-stage" id="hw-s3">
+              <div class="hws-top"><strong>③ MAC 脉动阵列（64 次真实乘累加计算！）</strong><span class="hws-tag" id="hws-t3">待命</span></div>
+              <div class="hws-body" id="hws-b3">等待脉冲启动：把你画的 16 个像素分别与 4 套权重做点积...</div>
+            </div>
+
+            <div class="hw-arrow">↓</div>
+
+            <div class="hw-stage" id="hw-s4">
+              <div class="hws-top"><strong>④ ReLU 激活 &amp; 分类得分输出</strong><span class="hws-tag" id="hws-t4">待命</span></div>
+              <div class="score-bars" id="score-bars"></div>
+            </div>
+          </div>
+
+          <!-- 最终识别结论 + 真实硬件遥测 -->
+          <div class="result-banner" id="t2-result-banner">
+            <div class="rb-icon" id="rb-icon">🤖</div>
+            <div>
+              <div class="rb-title" id="rb-title">等待通电运行...</div>
+              <div class="rb-sub" id="rb-sub">点击左侧蓝色按钮，见证你亲手造的芯片完成第一次真实 AI 识别！</div>
+            </div>
+          </div>
+
+          <div class="tele-row">
+            <div class="tele-box"><span>执行 MAC 次数</span><strong id="tele-macs">0</strong></div>
+            <div class="tele-box"><span>底层 NAND 翻转</span><strong id="tele-nands">0</strong></div>
+            <div class="tele-box"><span>总耗时（含 SRAM）</span><strong id="tele-cycles">0 拍</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 真正的第一幕史诗结业卡 -->
+      <div class="finale-card hidden" id="finale-card">
+        <h3>🏆 第一幕圆满落幕：你亲手造出并跑通了一颗真实逻辑的 AI 芯片！</h3>
+        <p>从 1 颗 4 晶体管的 <code>NAND</code> 开关，到真实的 <code>Verilog</code> 硬件代码、光刻流片流程，再到刚才亲眼看着你画的像素变成数字流过 DRAM → SRAM → MAC → ReLU 认出图案——<strong>底层的黑盒彻底碎了！</strong></p>
+        <div class="finale-next">
+          🚀 <strong>下一站：第二幕正式开启！</strong>（AI 模型怎么自己学出刚才那 4 套权重？GPT/Gemini 的 Transformer 怎么工作？GitHub + 服务器部署 + 亲手做真实 AI 应用！）
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../01_logic_and_mac/game/sound_fx.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

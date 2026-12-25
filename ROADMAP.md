@@ -16,8 +16,11 @@
   - 极简核心 3 步交互实验已上线：`act1_chip_sim/02_memory_and_clock/index.html`
   - 理解 1-Bit 寄存器锁存记忆 → MAC 时钟反馈闭环 → 亲眼实测片外显存 DRAM 内存墙 vs 片上 SRAM 权重复用（提速 3.8 倍、省电 81%）
 - [x] **第 3 关：迷你 AI 芯片 v1.0（脉动阵列 + 指令集 + 可视化仪表盘）** — `act1_chip_sim/03_mini_tpu/`
-  - 极简核心 3 步收官实验已上线：`act1_chip_sim/03_mini_tpu/index.html`
+  - 极简核心 3 步收官实验已上线：`act1_chip_sim/03_mini_tpu/index.html`（含 3 秒苹果+香蕉动画讲解）
   - 权重驻留 `LOAD_W` → 4 拍 2×2 脉动阵列（Google TPU 核心：输入右传、部分和下流）→ 4 行 ISA 指令集跑通 `MATMUL + RELU` 完整一层神经网络！
+- [x] **终章：真实芯片设计流片全流程 + 真实手绘图像识别实跑** — `act1_chip_sim/04_real_chip_tapeout/`
+  - 真实可综合 Verilog RTL 硬件代码：`act1_chip_sim/04_real_chip_tapeout/mini_tpu.v`
+  - 6 步真实流片动画（架构 → Verilog → NAND 网表 → GDSII 版图 → EUV 光刻晶圆 → CoWoS 封装）+ 4×4 手绘图像全链路识别（DRAM → SRAM → 64 次 MAC → ReLU）
 
 ---
 

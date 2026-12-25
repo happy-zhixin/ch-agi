@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ch AGI · 1-Bit MAC v1.0 — 1:1 真实 PCB 3D 交互数字孪生</title>
+  <style>
+    :root {
+      --bg: #0b1118;
+      --panel: rgba(15, 23, 34, 0.86);
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --yellow: #facc15;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #162233 0%, #090e15 75%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      user-select: none;
+    }
+    #canvas-wrap {
+      position: fixed; inset: 0;
+      cursor: grab;
+    }
+    #canvas-wrap:active { cursor: grabbing; }
+    #canvas-wrap.hover-interactive { cursor: pointer; }
+
+    /* 顶部极简信息条 */
+    .hud-top {
+      position: fixed; top: 16px; left: 16px; right: 16px;
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 12px; pointer-events: none; z-index: 10;
+    }
+    .card {
+      pointer-events: auto;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    }
+    .brand-title {
+      font-size: 16px; font-weight: 700; letter-spacing: 0.3px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .tag {
+      font-size: 11px; font-weight: 600;
+      padding: 2px 8px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16); color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .brand-sub {
+      margin-top: 4px; font-size: 12px; color: var(--muted);
+    }
+
+    /* 实时公式卡 */
+    .math-card {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+    }
+    .formula-line {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 15px; font-weight: 700;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .bit-pill {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 24px; height: 24px; padding: 0 6px;
+      border-radius: 6px; font-size: 13px;
+      background: rgba(148,163,184,0.14); color: #cbd5e1;
+      transition: all 0.18s ease;
+    }
+    .bit-pill.on { background: rgba(56, 189, 248, 0.25); color: #7dd3fc; box-shadow: 0 0 10px rgba(56,189,248,0.35); }
+    .bit-pill.on-green { background: rgba(34, 197, 94, 0.25); color: #86efac; box-shadow: 0 0 10px rgba(34,197,94,0.35); }
+    .bit-pill.on-yellow { background: rgba(250, 204, 21, 0.25); color: #fde047; box-shadow: 0 0 10px rgba(250,204,21,0.35); }
+    .led-row {
+      display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--muted);
+    }
+    .led-ind { display: inline-flex; align-items: center; gap: 5px; }
+    .dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #334155; transition: all 0.18s ease;
+    }
+    .dot.red.on { background: #ff4545; box-shadow: 0 0 10px #ef4444; }
+    .dot.blue.on { background: #38bdf8; box-shadow: 0 0 10px #0ea5e9; }
+    .dot.green.on { background: #4ade80; box-shadow: 0 0 10px #22c55e; }
+    .dot.yellow.on { background: #facc15; box-shadow: 0 0 10px #eab308; }
+
+    /* 底部极简控制坞 */
+    .hud-bottom {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+      max-width: calc(100vw - 24px); z-index: 10;
+    }
+    .dock {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 8px 12px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.5);
+    }
+    .sep { width: 1px; height: 24px; background: var(--border); margin: 0 2px; }
+    button {
+      appearance: none; border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.78); color: var(--text);
+      padding: 7px 12px; border-radius: 10px;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.15s ease;
+    }
+    button:hover { background: rgba(51, 65, 85, 0.92); border-color: rgba(148,163,184,0.45); }
+    button.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.7);
+      color: #bae6fd;
+    }
+    button.pwr-on {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(239, 68, 68, 0.7);
+      color: #fecaca;
+    }
+    button.sw-btn { min-width: 78px; justify-content: center; }
+    button.sw-btn.on {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: rgba(34, 197, 94, 0.75);
+      color: #bbf7d0;
+    }
+
+    /* 悬停提示条 */
+    .tooltip {
+      position: fixed; pointer-events: none; z-index: 20;
+      padding: 6px 10px; border-radius: 8px;
+      background: rgba(2, 6, 23, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e2e8f0; font-size: 12px; font-weight: 600;
+      white-space: nowrap; opacity: 0; transform: translate(-50%, -135%);
+      transition: opacity 0.12s ease;
+    }
+    .tooltip.show { opacity: 1; }
+
+    .hint-corner {
+      position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%);
+      font-size: 11.5px; color: rgba(148, 163, 184, 0.85);
+      background: rgba(15, 23, 34, 0.65); padding: 4px 12px; border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.14); pointer-events: none; z-index: 9;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <div class="hud-top">
+    <div class="card">
+      <div class="brand-title">
+        <span>Ch AGI · 1-Bit MAC v1.0</span>
+        <span class="tag">70×45mm 真实 PCB 1:1 孪生</span>
+      </div>
+      <div class="brand-sub">直接点击板子上的 3 个拨动开关或 Type-C 插头交互 · 左键拖动可 360° 翻转看底层走线</div>
+    </div>
+
+    <div class="card math-card">
+      <div class="formula-line" id="formula-line">
+        (<span class="bit-pill" id="val-x">0</span> × <span class="bit-pill" id="val-w">0</span>)
+        + <span class="bit-pill" id="val-acc">0</span>
+        = <span class="bit-pill" id="val-p">0</span> + <span class="bit-pill" id="val-acc2">0</span>
+        = <strong id="val-total" style="color:#f8fafc;margin-left:2px;">0</strong>
+      </div>
+      <div class="led-row">
+        <span class="led-ind"><span class="dot red on" id="dot-pwr"></span>PWR 红</span>
+        <span class="led-ind"><span class="dot blue" id="dot-p"></span>P 蓝</span>
+        <span class="led-ind"><span class="dot green" id="dot-sum"></span>SUM 绿</span>
+        <span class="led-ind"><span class="dot yellow" id="dot-carry"></span>CARRY 黄</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint-corner">快捷键：1/2/3 拨动 X/W/ACC · P 插拔电源 · 滚轮缩放 · 拖动翻转看底层走线与过孔</div>
+
+  <div class="hud-bottom">
+    <div class="dock">
+      <button id="btn-pwr" class="pwr-on" title="插拔 Type-C 5V 电源 (快捷键 P)">🔌 USB-C 已通电</button>
+      <div class="sep"></div>
+      <button id="btn-sw-x" class="sw-btn" title="拨动 X 开关 (快捷键 1)">X = 0</button>
+      <button id="btn-sw-w" class="sw-btn" title="拨动 W 开关 (快捷键 2)">W = 0</button>
+      <button id="btn-sw-acc" class="sw-btn" title="拨动 ACC 开关 (快捷键 3)">ACC = 0</button>
+      <div class="sep"></div>
+      <button id="btn-traces" class="active" title="高亮当前高电平铜箔走线与电流脉冲">⚡ 高电平走线</button>
+      <div class="sep"></div>
+      <button id="btn-cam-3d">3D 视角</button>
+      <button id="btn-cam-top">俯视顶层</button>
+      <button id="btn-cam-bot">翻转看底层</button>
+    </div>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script src="../01_logic_and_mac/game/vendor/three.min.js"></script>
+  <script>
+  (function() {
+    // ==================== 1. 真实 PCB 坐标映射 (mil -> mm, 中心原点) ====================
+    // 真实板框: 70mm x 45mm (2756mil x 1772mil), 板厚 1.6mm, 3mm 圆角
+    const MIL_TO_MM = 0.0254;
+    const BOARD_W = 70.0;
+    const BOARD_H = 45.0;
+    const BOARD_T = 1.6;
+    const CORNER_R = 3.0;
+    const CX_MIL = 1378;
+    const CY_MIL = 886;
+
+    function toX(milX) { return (milX - CX_MIL) * MIL_TO_MM; }
+    function toZ(milY) { return -(milY - CY_MIL) * MIL_TO_MM; }
+
+    // 电路状态
+    const state = {
+      power: true,
+      x: 1,
+      w: 1,
+      acc: 0,
+      highlightTraces: true
+    };
+
+    // 简易点击音效（Web Audio API）
+    let audioCtx = null;
+    function playClick(freq = 620, dur = 0.035) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.45, audioCtx.currentTime + dur);
+        gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    // ==================== 2. Three.js 场景与光照 ====================
+    const wrap = document.getElementById('canvas-wrap');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.5, 500);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    wrap.appendChild(renderer.domElement);
+
+    // 灯光布局（模拟桌面工作台柔光 + 金属反光）
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.72));
+    const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.15);
+    dirLight1.position.set(45, 75, 45);
+    dirLight1.castShadow = true;
+    dirLight1.shadow.mapSize.set(2048, 2048);
+    dirLight1.shadow.camera.near = 10;
+    dirLight1.shadow.camera.far = 200;
+    const d = 55;
+    dirLight1.shadow.camera.left = -d; dirLight1.shadow.camera.right = d;
+    dirLight1.shadow.camera.top = d; dirLight1.shadow.camera.bottom = -d;
+    scene.add(dirLight1);
+
+    const dirLight2 = new THREE.DirectionalLight(0x93c5fd, 0.55);
+    dirLight2.position.set(-50, -45, -35); // 照亮底层方便翻转观察
+    scene.add(dirLight2);
+
+    const rimLight = new THREE.DirectionalLight(0xfef3c7, 0.4);
+    rimLight.position.set(-40, 35, 30);
+    scene.add(rimLight);
+
+    // 整板容器
+    const boardGroup = new THREE.Group();
+    scene.add(boardGroup);
+
+    // ==================== 3. 生成高清顶层/底层丝印与阻焊贴图 ====================
+    function makeBoardTexture(isTop) {
+      const cw = 2048, ch = Math.round(2048 * (BOARD_H / BOARD_W));
+      const cv = document.createElement('canvas');
+      cv.width = cw; cv.height = ch;
+      const ctx = cv.getContext('2d');
+
+      // 嘉立创经典绿油阻焊 + 微微铜皮质感
+      ctx.fillStyle = isTop ? '#0c5c30' : '#0a4d28';
+      ctx.fillRect(0, 0, cw, ch);
+
+      // 倒角铺铜边界微弱质感（45度倒角内缩）
+      const mx = (milX) => (milX / 2756) * cw;
+      const my = (milY) => (1 - milY / 1772) * ch;
+
+      ctx.save();
+      ctx.beginPath();
+      const pourPts = [[140,20],[2616,20],[2736,140],[2736,1632],[2616,1752],[140,1752],[20,1632],[20,140]];
+      pourPts.forEach((p, i) => i === 0 ? ctx.moveTo(mx(p[0]), my(p[1])) : ctx.lineTo(mx(p[0]), my(p[1])));
+      ctx.closePath();
+      ctx.fillStyle = isTop ? '#106f3b' : '#0e6234';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(134, 239, 172, 0.14)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+
+      // 白色丝印层
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.94)';
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      function drawSilkText(milX, milY, text, sizeMil, bold = true) {
+        const px = (sizeMil / 2756) * cw * 1.18;
+        ctx.font = `${bold ? '700' : '600'} ${px}px "Segoe UI", Consolas, monospace`;
+        ctx.fillText(text, mx(milX), my(milY));
+      }
+
+      if (isTop) {
+        // 真实顶层丝印（与 PCB1 坐标完全一致！）
+        drawSilkText(1378, 1630, 'Ch AGI  1-Bit MAC v1.0', 82);
+        drawSilkText(1378, 160, 'MAC = (X & W) + ACC', 60);
+
+        drawSilkText(445, 1525, 'PWR', 46);
+        drawSilkText(760, 1398, 'X', 60);
+        drawSilkText(760, 1024, 'W', 60);
+        drawSilkText(760, 650, 'ACC', 54);
+
+        drawSilkText(555, 1260, '0', 46);
+        drawSilkText(965, 1260, '1', 46);
+        drawSilkText(555, 886, '0', 46);
+        drawSilkText(965, 886, '1', 46);
+        drawSilkText(555, 512, '0', 46);
+        drawSilkText(965, 512, '1', 46);
+
+        drawSilkText(1350, 1235, 'AND (74HC08)', 42);
+        drawSilkText(1920, 1235, 'XOR (74HC86)', 42);
+
+        drawSilkText(2450, 1370, 'P = X&W', 46);
+        drawSilkText(2450, 996, 'SUM', 46);
+        drawSilkText(2450, 622, 'CARRY', 46);
+
+        // 位号与器件外框小丝印
+        ctx.lineWidth = 3;
+        const drawBox = (cx, cy, wMil, hMil, label, lyOff) => {
+          const x0 = mx(cx - wMil / 2), y0 = my(cy + hMil / 2);
+          const bw = (wMil / 2756) * cw, bh = (hMil / 1772) * ch;
+          ctx.strokeRect(x0, y0, bw, bh);
+          if (label) drawSilkText(cx, cy + lyOff, label, 30, false);
+        };
+        drawBox(760, 1260, 345, 165, 'SW1', -115);
+        drawBox(760, 886, 345, 165, 'SW2', -115);
+        drawBox(760, 512, 345, 165, 'SW3', -115);
+        drawBox(1350, 886, 355, 160, 'U1', 0);
+        drawBox(1920, 886, 355, 160, 'U2', 0);
+
+        // LED 极性标记 (+ 左, - 右)
+        [[530, 1420], [2520, 1260], [2520, 886], [2520, 512]].forEach(([lx, ly]) => {
+          drawSilkText(lx - 78, ly - 55, '+', 30);
+          drawSilkText(lx + 78, ly - 55, '-', 30);
+        });
+      } else {
+        // 底层纪念丝印（水平镜像以符合翻转观察视角）
+        ctx.save();
+        ctx.translate(cw, 0);
+        ctx.scale(-1, 1);
+        drawSilkText(1378, 1520, 'Ch AGI · 1-Bit MAC v1.0', 70);
+        drawSilkText(1378, 1390, 'BOTTOM COPPER · 2-LAYER HAND ROUTED', 36, false);
+        drawSilkText(1378, 220, 'Designed with EasyEDA Pro · JLCPCB Fab', 36, false);
+        ctx.restore();
+      }
+
+      const tex = new THREE.CanvasTexture(cv);
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    // 圆角板框几何体（70mm x 45mm x 1.6mm，3mm 圆角）
+    function createRoundedRectShape(w, h, r) {
+      const s = new THREE.Shape();
+      const x = -w / 2, y = -h / 2;
+      s.moveTo(x + r, y);
+      s.lineTo(x + w - r, y);
+      s.quadraticCurveTo(x + w, y, x + w, y + r);
+      s.lineTo(x + w, y + h - r);
+      s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      s.lineTo(x + r, y + h);
+      s.quadraticCurveTo(x, y + h, x, y + h - r);
+      s.lineTo(x, y + r);
+      s.quadraticCurveTo(x, y, x + r, y);
+      return s;
+    }
+
+    const pcbShape = createRoundedRectShape(BOARD_W, BOARD_H, CORNER_R);
+    const pcbGeo = new THREE.ExtrudeGeometry(pcbShape, {
+      depth: BOARD_T, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 2
+    });
+    pcbGeo.rotateX(-Math.PI / 2);
+    pcbGeo.translate(0, -BOARD_T / 2, 0);
+
+    // FR-4 基板侧边材质（淡黄绿玻璃纤维边缘）
+    const fr4EdgeMat = new THREE.MeshStandardMaterial({ color: 0x3f6b3a, roughness: 0.72, metalness: 0.05 });
+    const pcbMesh = new THREE.Mesh(pcbGeo, fr4EdgeMat);
+    pcbMesh.receiveShadow = true;
+    pcbMesh.castShadow = true;
+    boardGroup.add(pcbMesh);
+
+    // 顶面与底面贴图平面（紧贴基板上下表面，带圆角裁切）
+    function createFacePlane(tex, yOffset, flipBottom) {
+      const geo = new THREE.ShapeGeometry(pcbShape, 20);
+      // 修正 ShapeGeometry 的 UV 映射到 [0, 1]
+      const pos = geo.attributes.position;
+      const uv = new Float32Array(pos.count * 2);
+      for (let i = 0; i < pos.count; i++) {
+        const px = pos.getX(i);
+        const py = pos.getY(i);
+        uv[i * 2] = (px + BOARD_W / 2) / BOARD_W;
+        uv[i * 2 + 1] = (py + BOARD_H / 2) / BOARD_H;
+      }
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      geo.rotateX(flipBottom ? Math.PI / 2 : -Math.PI / 2);
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex, roughness: 0.38, metalness: 0.12
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.y = yOffset;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    boardGroup.add(createFacePlane(makeBoardTexture(true), BOARD_T / 2 + 0.09, false));
+    boardGroup.add(createFacePlane(makeBoardTexture(false), -BOARD_T / 2 - 0.09, true));
+
+    // ==================== 4. 真实顶层/底层铜箔走线与过孔 ====================
+    const netTrackMeshes = {}; // net -> [{ mat, baseColor, activeColor, layer }]
+    const pulseOrbs = [];      // 流动电流粒子
+
+    const NET_COLORS = {
+      '+5V':           { base: 0x2d8a52, active: 0xff9f1c },
+      'CC1':           { base: 0x227846, active: 0x60a5fa },
+      'CC2':           { base: 0x227846, active: 0x60a5fa },
+      'LED_PWR_A':     { base: 0x227846, active: 0xff5252 },
+      'NET_X':         { base: 0x227846, active: 0x38bdf8 },
+      'NET_W':         { base: 0x227846, active: 0xa78bfa },
+      'NET_ACC':       { base: 0x227846, active: 0xf472b6 },
+      'NET_P':         { base: 0x227846, active: 0x0ea5e9 },
+      'NET_SUM':       { base: 0x227846, active: 0x22c55e },
+      'NET_CARRY':     { base: 0x227846, active: 0xfacc15 },
+      'NET_P_LED':     { base: 0x227846, active: 0x38bdf8 },
+      'NET_SUM_LED':   { base: 0x227846, active: 0x4ade80 },
+      'NET_CARRY_LED': { base: 0x227846, active: 0xfde047 },
+      'GND':           { base: 0x1b6d3f, active: 0x1b6d3f }
+    };
+
+    const REAL_TRACKS = [
+      // CC1 & CC2 (L1)
+      { net: 'CC1', layer: 1, w: 12, pts: [[245.7,905.7],[316.3,905.7],[360.6,950]] },
+      { net: 'CC2', layer: 1, w: 12, pts: [[245.7,866.3],[314.3,866.3],[360.6,820]] },
+      // PWR LED (L1)
+      { net: 'LED_PWR_A', layer: 1, w: 12, pts: [[399.4,1420],[486.7,1420]] },
+      // +5V Bus (20mil, L1 + L2 SW spine)
+      { net: '+5V', layer: 1, w: 20, pts: [[245.7,945.9],[285,945.9],[320.6,981.5],[320.6,1420],[320.6,1490],[1770.6,1490]] },
+      { net: '+5V', layer: 1, w: 20, pts: [[858.4,1490],[858.4,1260]] },
+      { net: '+5V', layer: 2, w: 20, pts: [[858.4,1260],[858.4,886],[858.4,512]] },
+      { net: '+5V', layer: 1, w: 20, pts: [[245.7,826.1],[285,826.1],[310,801.1],[310,440],[340,410],[828.4,410],[858.4,440],[858.4,512]] },
+      { net: '+5V', layer: 1, w: 20, pts: [[1200.6,1490],[1200.6,1130],[1200,1129.4],[1200,989.1]] },
+      { net: '+5V', layer: 1, w: 20, pts: [[1770.6,1490],[1770.6,1130],[1770,1129.4],[1770,989.1]] },
+      // NET_X (L1, 0 vias)
+      { net: 'NET_X', layer: 1, w: 12, pts: [[760,1260],[760,1150],[790,1120],[1050,1120],[1080,1090],[1080,730],[1110,700],[1170,700],[1200,730],[1200,782.9]] },
+      // NET_W (L1, 0 vias)
+      { net: 'NET_W', layer: 1, w: 12, pts: [[760,886],[760,780],[790,750],[990,750],[1020,720],[1020,680],[1050,650],[1220,650],[1250,680],[1250,782.9]] },
+      // NET_ACC (L1 + L2 bridge)
+      { net: 'NET_ACC', layer: 1, w: 12, pts: [[760,512],[760,550],[790,580],[1370,580],[1400,610],[1400,782.9]] },
+      { net: 'NET_ACC', layer: 2, w: 12, pts: [[1400,680],[1820,680]] },
+      { net: 'NET_ACC', layer: 1, w: 12, pts: [[1820,680],[1820,782.9]] },
+      // NET_P (L1 + L2 bridges)
+      { net: 'NET_P', layer: 1, w: 12, pts: [[1300,782.9],[1300,720],[1350,720],[1350,782.9]] },
+      { net: 'NET_P', layer: 1, w: 12, pts: [[1350,720],[1350,630]] },
+      { net: 'NET_P', layer: 2, w: 12, pts: [[1350,630],[1770,630]] },
+      { net: 'NET_P', layer: 1, w: 12, pts: [[1770,630],[1770,782.9]] },
+      { net: 'NET_P', layer: 1, w: 12, pts: [[1770,720],[1730,720],[1640,810],[1640,1260]] },
+      { net: 'NET_P', layer: 2, w: 12, pts: [[1640,1260],[2230,1260]] },
+      { net: 'NET_P', layer: 1, w: 12, pts: [[2230,1260],[2300.6,1260]] },
+      // NET_CARRY & NET_SUM (L1, 0 vias)
+      { net: 'NET_CARRY', layer: 1, w: 12, pts: [[1450,782.9],[1450,542],[1480,512],[2300.6,512]] },
+      { net: 'NET_SUM', layer: 1, w: 12, pts: [[1870,782.9],[1870,710],[1900,680],[2140,680],[2170,710],[2170,856],[2200,886],[2300.6,886]] },
+      // LED links
+      { net: 'NET_P_LED', layer: 1, w: 12, pts: [[2379.4,1260],[2478.7,1260]] },
+      { net: 'NET_SUM_LED', layer: 1, w: 12, pts: [[2379.4,886],[2478.7,886]] },
+      { net: 'NET_CARRY_LED', layer: 1, w: 12, pts: [[2379.4,512],[2478.7,512]] },
+      // GND Bottom backbone (20mil)
+      { net: 'GND', layer: 2, w: 20, pts: [[661.6,1260],[661.6,886],[661.6,512],[661.6,350],[691.6,320],[2590,320],[2620,350],[2620,512],[2620,886]] },
+      { net: 'GND', layer: 2, w: 20, pts: [[233.9,886],[480,886],[661.6,886]] },
+      { net: 'GND', layer: 2, w: 20, pts: [[1350,1130],[1550,1130],[1920,1130],[2110,1130],[2110,720],[2110,320]] }
+    ];
+
+    function buildTracks() {
+      for (const tr of REAL_TRACKS) {
+        const pal = NET_COLORS[tr.net] || { base: 0x227846, active: 0x38bdf8 };
+        const mat = new THREE.MeshStandardMaterial({
+          color: pal.base, emissive: 0x000000, emissiveIntensity: 0,
+          roughness: 0.35, metalness: 0.45
+        });
+        if (!netTrackMeshes[tr.net]) netTrackMeshes[tr.net] = [];
+        netTrackMeshes[tr.net].push({ mat, pal, layer: tr.layer });
+
+        const yPos = tr.layer === 1 ? (BOARD_T / 2 + 0.13) : (-BOARD_T / 2 - 0.13);
+        const wMm = Math.max(tr.w * MIL_TO_MM, 0.35);
+        const pts3 = [];
+
+        for (let i = 0; i < tr.pts.length - 1; i++) {
+          const x1 = toX(tr.pts[i][0]), z1 = toZ(tr.pts[i][1]);
+          const x2 = toX(tr.pts[i + 1][0]), z2 = toZ(tr.pts[i + 1][1]);
+          const dx = x2 - x1, dz = z2 - z1;
+          const len = Math.hypot(dx, dz);
+          if (len < 0.01) continue;
+
+          const segGeo = new THREE.BoxGeometry(len + wMm * 0.65, 0.07, wMm);
+          const segMesh = new THREE.Mesh(segGeo, mat);
+          segMesh.position.set((x1 + x2) / 2, yPos, (z1 + z2) / 2);
+          segMesh.rotation.y = -Math.atan2(dz, dx);
+          boardGroup.add(segMesh);
+          if (i === 0) pts3.push(new THREE.Vector3(x1, yPos + (tr.layer === 1 ? 0.09 : -0.09), z1));
+          pts3.push(new THREE.Vector3(x2, yPos + (tr.layer === 1 ? 0.09 : -0.09), z2));
+        }
+
+        // 为非 GND 主信号线添加流动脉冲光球
+        if (tr.net !== 'GND' && pts3.length >= 2) {
+          const orbMat = new THREE.MeshBasicMaterial({ color: pal.active });
+          const orb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), orbMat);
+          orb.visible = false;
+          boardGroup.add(orb);
+          pulseOrbs.push({ mesh: orb, net: tr.net, pts: pts3, t: Math.random() });
+        }
+      }
+
+      // 真实过孔（6 颗信号过孔 + 7 颗地缝合孔）
+      const REAL_VIAS = [
+        [1400,680],[1820,680],[1350,630],[1770,630],[1640,1260],[2230,1260],
+        [480,886],[1350,1130],[1550,782.9],[1920,1130],[2110,720],[2620,886],[2620,512]
+      ];
+      const viaRingMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.85 });
+      const viaHoleMat = new THREE.MeshBasicMaterial({ color: 0x05080d });
+      const ringGeo = new THREE.CylinderGeometry(0.36, 0.36, BOARD_T + 0.26, 14);
+      const holeGeo = new THREE.CylinderGeometry(0.18, 0.18, BOARD_T + 0.30, 10);
+      for (const [vx, vy] of REAL_VIAS) {
+        const rx = toX(vx), rz = toZ(vy);
+        const r = new THREE.Mesh(ringGeo, viaRingMat); r.position.set(rx, 0, rz); boardGroup.add(r);
+        const h = new THREE.Mesh(holeGeo, viaHoleMat); h.position.set(rx, 0, rz); boardGroup.add(h);
+      }
+    }
+    buildTracks();
+
+    // ==================== 5. 18 颗真实 3D 元器件建模 ====================
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0xdbe4ee, roughness: 0.22, metalness: 0.88 });
+    const goldPadMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.28, metalness: 0.82 });
+    const icBodyMat = new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.45, metalness: 0.15 });
+    const resBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.1 });
+    const capBodyMat = new THREE.MeshStandardMaterial({ color: 0xb47b44, roughness: 0.4, metalness: 0.2 });
+
+    const interactables = []; // 用于射线点击交互的对象
+    const topY = BOARD_T / 2 + 0.1;
+
+    // 5.1 Type-C 母座 (USB1) + 可插拔 3D 供电线
+    const usbGroup = new THREE.Group();
+    usbGroup.position.set(toX(165), topY, toZ(886));
+    boardGroup.add(usbGroup);
+
+    const usbShell = new THREE.Mesh(new THREE.BoxGeometry(6.9, 3.2, 8.95), metalMat);
+    usbShell.position.set(0, 1.6, 0);
+    usbShell.castShadow = true;
+    usbShell.userData = { interactive: 'usb', label: 'USB-C 5V 供电口（点击插拔电源）' };
+    usbGroup.add(usbShell);
+    interactables.push(usbShell);
+
+    const usbCavity = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.2, 7.6), new THREE.MeshBasicMaterial({ color: 0x0b0f17 }));
+    usbCavity.position.set(-3.3, 1.6, 0);
+    usbGroup.add(usbCavity);
+
+    const usbTongue = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.55, 6.2), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.6 }));
+    usbTongue.position.set(-3.2, 1.6, 0);
+    usbGroup.add(usbTongue);
+
+    // 3D 可插拔 Type-C 公头插头 + 编织线
+    const cableGroup = new THREE.Group();
+    cableGroup.position.set(toX(165) - 3.5, topY + 1.6, toZ(886));
+    boardGroup.add(cableGroup);
+    const plugMetal = new THREE.Mesh(new THREE.BoxGeometry(4.0, 2.3, 7.5), metalMat);
+    plugMetal.position.set(-1.5, 0, 0);
+    cableGroup.add(plugMetal);
+    const plugBody = new THREE.Mesh(new THREE.BoxGeometry(10.5, 5.2, 10.6), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.25 }));
+    plugBody.position.set(-8.2, 0, 0);
+    plugBody.castShadow = true;
+    plugBody.userData = { interactive: 'usb', label: '点击插拔 USB-C 供电线' };
+    cableGroup.add(plugBody);
+    interactables.push(plugBody);
+    const cableCord = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 26, 12), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 }));
+    cableCord.rotation.z = Math.PI / 2;
+    cableCord.position.set(-25, 0, 0);
+    cableGroup.add(cableCord);
+
+    // 5.2 0805 电阻与电容 (R1-R6, C1-C2)
+    function addChip0805(milX, milY, isCap, label) {
+      const g = new THREE.Group();
+      g.position.set(toX(milX), topY, toZ(milY));
+      const padL = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 1.45), goldPadMat); padL.position.set(-1.0, 0.04, 0); g.add(padL);
+      const padR = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 1.45), goldPadMat); padR.position.set(1.0, 0.04, 0); g.add(padR);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.3, isCap ? 0.95 : 0.55, 1.25), isCap ? capBodyMat : resBodyMat);
+      body.position.set(0, isCap ? 0.5 : 0.3, 0); body.castShadow = true; g.add(body);
+      const capL = new THREE.Mesh(new THREE.BoxGeometry(0.42, isCap ? 0.98 : 0.58, 1.28), metalMat); capL.position.set(-0.82, isCap ? 0.5 : 0.3, 0); g.add(capL);
+      const capR = new THREE.Mesh(new THREE.BoxGeometry(0.42, isCap ? 0.98 : 0.58, 1.28), metalMat); capR.position.set(0.82, isCap ? 0.5 : 0.3, 0); g.add(capR);
+      body.userData = { label };
+      boardGroup.add(g);
+    }
+    addChip0805(400, 950, false, 'R1 · 5.1kΩ (USB-C CC1 识别电阻)');
+    addChip0805(400, 820, false, 'R2 · 5.1kΩ (USB-C CC2 识别电阻)');
+    addChip0805(360, 1420, false, 'R3 · 1kΩ (电源灯限流电阻)');
+    addChip0805(1240, 1130, true, 'C1 · 100nF (U1 紧贴去耦电容)');
+    addChip0805(1810, 1130, true, 'C2 · 100nF (U2 紧贴去耦电容)');
+    addChip0805(2340, 1260, false, 'R4 · 1kΩ (P 蓝灯限流电阻)');
+    addChip0805(2340, 886, false, 'R5 · 1kΩ (SUM 绿灯限流电阻)');
+    addChip0805(2340, 512, false, 'R6 · 1kΩ (CARRY 黄灯限流电阻)');
+
+    // 5.3 SOIC-14 真实逻辑芯片 (U1 SN74HC08DR 与门 & U2 SN74HC86DR 异或门)
+    function addSOIC14(milX, milY, title) {
+      const g = new THREE.Group();
+      g.position.set(toX(milX), topY, toZ(milY));
+      const body = new THREE.Mesh(new THREE.BoxGeometry(8.65, 1.55, 3.9), icBodyMat);
+      body.position.set(0, 0.9, 0);
+      body.castShadow = true;
+      body.userData = { label: title };
+      g.add(body);
+
+      // Pin 1 凹点（左下角 = -X, +Z）
+      const pin1Dot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.6 }));
+      pin1Dot.position.set(-3.4, 1.69, 1.15);
+      g.add(pin1Dot);
+
+      // 14 根鸥翼引脚 + 金色焊盘
+      for (let i = 0; i < 7; i++) {
+        const px = (i - 3) * 1.27;
+        for (const side of [-1, 1]) {
+          const pad = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 1.65), goldPadMat);
+          pad.position.set(px, 0.04, side * 2.62);
+          g.add(pad);
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.25, 1.25), metalMat);
+          leg.position.set(px, 0.35, side * 2.45);
+          leg.rotation.x = side * 0.42;
+          g.add(leg);
+        }
+      }
+      boardGroup.add(g);
+    }
+    addSOIC14(1350, 886, 'U1 · SN74HC08DR 四路与门（算 P = X&W 和 CARRY = P&ACC）');
+    addSOIC14(1920, 886, 'U2 · SN74HC86DR 四路异或门（算 SUM = P^ACC）');
+
+    // 5.4 3 颗可点击拨动的 3D 直插滑块开关 (SW1 X / SW2 W / SW3 ACC)
+    const switchKnobs = {};
+    function addSlideSwitch(key, milX, milY, label) {
+      const g = new THREE.Group();
+      g.position.set(toX(milX), topY, toZ(milY));
+
+      // 金属外壳底座 (8.6mm x 3.8mm x 4.2mm)
+      const casing = new THREE.Mesh(new THREE.BoxGeometry(8.6, 3.6, 4.1), metalMat);
+      casing.position.set(0, 1.8, 0);
+      casing.castShadow = true;
+      casing.userData = { interactive: key, label: `点击拨动 ${label}（左=0 / 右=1）` };
+      g.add(casing);
+      interactables.push(casing);
+
+      // 顶部滑槽黑框
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.3, 2.2), new THREE.MeshBasicMaterial({ color: 0x0b0f17 }));
+      slot.position.set(0, 3.55, 0);
+      g.add(slot);
+
+      // 可滑动拨柄（左 = -1.35mm 代表 0，右 = +1.35mm 代表 1）
+      const knobMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.42, metalness: 0.15 });
+      const knob = new THREE.Mesh(new THREE.BoxGeometry(2.3, 3.2, 2.0), knobMat);
+      knob.position.set(0, 4.8, 0);
+      knob.castShadow = true;
+      knob.userData = { interactive: key, label: `点击拨动 ${label}（左=0 / 右=1）` };
+      g.add(knob);
+      interactables.push(knob);
+
+      // 3 个直插银色焊盘 (穿透顶底层)
+      for (const px of [-2.5, 0, 2.5]) {
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, BOARD_T + 0.35, 14), metalMat);
+        pin.position.set(px, -BOARD_T / 2 - 0.1, 0);
+        g.add(pin);
+      }
+
+      boardGroup.add(g);
+      switchKnobs[key] = knob;
+    }
+    addSlideSwitch('x', 760, 1260, 'SW1 · 输入 X');
+    addSlideSwitch('w', 760, 886, 'SW2 · 权重 W');
+    addSlideSwitch('acc', 760, 512, 'SW3 · 旧累加 ACC');
+
+    // 5.5 4 颗 0805 发光 LED (红 PWR / 蓝 P / 绿 SUM / 黄 CARRY)
+    const leds = {};
+    function addLED(key, milX, milY, hexColor, label) {
+      const g = new THREE.Group();
+      g.position.set(toX(milX), topY, toZ(milY));
+
+      const padL = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 1.45), goldPadMat); padL.position.set(-1.05, 0.04, 0); g.add(padL);
+      const padR = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 1.45), goldPadMat); padR.position.set(1.05, 0.04, 0); g.add(padR);
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.38, 1.25), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 }));
+      base.position.set(0, 0.22, 0); g.add(base);
+
+      const lensMat = new THREE.MeshStandardMaterial({
+        color: hexColor, emissive: hexColor, emissiveIntensity: 0.05,
+        roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.92
+      });
+      const lens = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.72, 1.1), lensMat);
+      lens.position.set(0, 0.68, 0);
+      lens.userData = { label };
+      g.add(lens);
+
+      // 真实点光源照亮周围 PCB 绿油！
+      const glow = new THREE.PointLight(hexColor, 0, 16, 1.8);
+      glow.position.set(0, 2.2, 0);
+      g.add(glow);
+
+      // 光晕精灵球
+      const haloMat = new THREE.MeshBasicMaterial({ color: hexColor, transparent: true, opacity: 0 });
+      const halo = new THREE.Mesh(new THREE.SphereGeometry(1.45, 16, 16), haloMat);
+      halo.position.set(0, 0.9, 0);
+      g.add(halo);
+
+      boardGroup.add(g);
+      leds[key] = { lensMat, glow, haloMat };
+    }
+    addLED('pwr', 530, 1420, 0xff2a2a, 'LED1 · 红色电源灯 PWR');
+    addLED('p', 2520, 1260, 0x22b8ff, 'LED2 · 蓝色乘积灯 P = X & W');
+    addLED('sum', 2520, 886, 0x22e564, 'LED3 · 绿色和灯 SUM = P ^ ACC');
+    addLED('carry', 2520, 512, 0xffd01a, 'LED4 · 黄色进位灯 CARRY = P & ACC');
+
+    // ==================== 6. 逻辑计算与视觉状态更新 ====================
+    function getActiveNets() {
+      if (!state.power) return new Set();
+      const p = state.x & state.w;
+      const sum = p ^ state.acc;
+      const carry = p & state.acc;
+      const active = new Set(['+5V', 'LED_PWR_A']);
+      if (state.x) active.add('NET_X');
+      if (state.w) active.add('NET_W');
+      if (state.acc) active.add('NET_ACC');
+      if (p) { active.add('NET_P'); active.add('NET_P_LED'); }
+      if (sum) { active.add('NET_SUM'); active.add('NET_SUM_LED'); }
+      if (carry) { active.add('NET_CARRY'); active.add('NET_CARRY_LED'); }
+      return active;
+    }
+
+    function syncUIAndBoard() {
+      const pwr = state.power;
+      const p = pwr ? (state.x & state.w) : 0;
+      const sum = pwr ? (p ^ state.acc) : 0;
+      const carry = pwr ? (p & state.acc) : 0;
+      const total = pwr ? (carry * 2 + sum) : 0;
+
+      // 更新顶部公式与指示点
+      const setPill = (id, val, cls = 'on') => {
+        const el = document.getElementById(id);
+        el.textContent = val;
+        el.className = 'bit-pill' + (pwr && val ? ' ' + cls : '');
+      };
+      setPill('val-x', state.x);
+      setPill('val-w', state.w);
+      setPill('val-acc', state.acc);
+      setPill('val-acc2', state.acc);
+      setPill('val-p', p);
+      document.getElementById('val-total').textContent = pwr ? `${total} (二进制 ${carry}${sum})` : '未通电';
+
+      document.getElementById('dot-pwr').className = 'dot red' + (pwr ? ' on' : '');
+      document.getElementById('dot-p').className = 'dot blue' + (p ? ' on' : '');
+      document.getElementById('dot-sum').className = 'dot green' + (sum ? ' on' : '');
+      document.getElementById('dot-carry').className = 'dot yellow' + (carry ? ' on' : '');
+
+      // 更新底部按钮
+      const pwrBtn = document.getElementById('btn-pwr');
+      pwrBtn.textContent = pwr ? '🔌 USB-C 已通电' : '🔌 USB-C 已拔出';
+      pwrBtn.className = pwr ? 'pwr-on' : '';
+
+      const setSwBtn = (id, label, v) => {
+        const b = document.getElementById(id);
+        b.textContent = `${label} = ${v}`;
+        b.className = 'sw-btn' + (v ? ' on' : '');
+      };
+      setSwBtn('btn-sw-x', 'X', state.x);
+      setSwBtn('btn-sw-w', 'W', state.w);
+      setSwBtn('btn-sw-acc', 'ACC', state.acc);
+
+      // 更新 4 颗 3D LED 亮度与光晕
+      const setLed = (key, on, powerIntensity = 2.6) => {
+        const l = leds[key];
+        l.lensMat.emissiveIntensity = on ? 3.2 : 0.04;
+        l.glow.intensity = on ? powerIntensity : 0;
+        l.haloMat.opacity = on ? 0.24 : 0;
+      };
+      setLed('pwr', pwr, 2.2);
+      setLed('p', !!p, 2.8);
+      setLed('sum', !!sum, 2.8);
+      setLed('carry', !!carry, 2.8);
+
+      // 更新铜箔走线高亮
+      const activeNets = getActiveNets();
+      for (const [net, list] of Object.entries(netTrackMeshes)) {
+        const isHigh = state.highlightTraces && activeNets.has(net);
+        for (const item of list) {
+          if (isHigh) {
+            item.mat.color.setHex(item.pal.active);
+            item.mat.emissive.setHex(item.pal.active);
+            item.mat.emissiveIntensity = 0.72;
+          } else {
+            item.mat.color.setHex(item.pal.base);
+            item.mat.emissive.setHex(0x000000);
+            item.mat.emissiveIntensity = 0;
+          }
+        }
+      }
+      for (const orb of pulseOrbs) {
+        orb.mesh.visible = state.highlightTraces && activeNets.has(orb.net);
+      }
+    }
+
+    // ==================== 7. 丝滑 360° 轨道相机 + 射线交互 ====================
+    const camTarget = { theta: 0.28, phi: 0.72, radius: 92 };
+    const camCur = { theta: 0.28, phi: 0.72, radius: 92 };
+    let isDragging = false, dragDist = 0, lastX = 0, lastY = 0;
+
+    function updateCamera() {
+      camCur.theta += (camTarget.theta - camCur.theta) * 0.12;
+      camCur.phi += (camTarget.phi - camCur.phi) * 0.12;
+      camCur.radius += (camTarget.radius - camCur.radius) * 0.12;
+
+      const sinPhi = Math.sin(camCur.phi);
+      camera.position.set(
+        camCur.radius * sinPhi * Math.sin(camCur.theta),
+        camCur.radius * Math.cos(camCur.phi),
+        camCur.radius * sinPhi * Math.cos(camCur.theta)
+      );
+      camera.lookAt(0, 0, 0);
+    }
+
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    const tooltip = document.getElementById('tooltip');
+
+    function hitTest(clientX, clientY) {
+      mouse.x = (clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(interactables, false);
+      return hits.length ? hits[0].object : null;
+    }
+
+    wrap.addEventListener('pointerdown', (e) => {
+      isDragging = true; dragDist = 0;
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (isDragging) {
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        dragDist += Math.hypot(dx, dy);
+        camTarget.theta -= dx * 0.0075;
+        camTarget.phi = Math.max(0.08, Math.min(Math.PI - 0.08, camTarget.phi - dy * 0.0075));
+        lastX = e.clientX; lastY = e.clientY;
+        tooltip.classList.remove('show');
+        return;
+      }
+      const hit = hitTest(e.clientX, e.clientY);
+      if (hit && hit.userData.label) {
+        wrap.classList.add('hover-interactive');
+        tooltip.textContent = hit.userData.label;
+        tooltip.style.left = e.clientX + 'px';
+        tooltip.style.top = e.clientY + 'px';
+        tooltip.classList.add('show');
+      } else {
+        wrap.classList.remove('hover-interactive');
+        tooltip.classList.remove('show');
+      }
+    });
+    window.addEventListener('pointerup', (e) => {
+      if (isDragging && dragDist < 6) {
+        const hit = hitTest(e.clientX, e.clientY);
+        if (hit && hit.userData.interactive) {
+          const action = hit.userData.interactive;
+          if (action === 'usb') {
+            state.power = !state.power;
+            playClick(state.power ? 420 : 280, 0.06);
+          } else {
+            state[action] = state[action] ? 0 : 1;
+            playClick(state[action] ? 780 : 540, 0.035);
+          }
+          syncUIAndBoard();
+        }
+      }
+      isDragging = false;
+    });
+    wrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      camTarget.radius = Math.max(38, Math.min(165, camTarget.radius + e.deltaY * 0.06));
+    }, { passive: false });
+
+    // 底部按钮绑定
+    document.getElementById('btn-pwr').onclick = () => { state.power = !state.power; playClick(state.power ? 420 : 280, 0.06); syncUIAndBoard(); };
+    document.getElementById('btn-sw-x').onclick = () => { state.x ^= 1; playClick(state.x ? 780 : 540); syncUIAndBoard(); };
+    document.getElementById('btn-sw-w').onclick = () => { state.w ^= 1; playClick(state.w ? 780 : 540); syncUIAndBoard(); };
+    document.getElementById('btn-sw-acc').onclick = () => { state.acc ^= 1; playClick(state.acc ? 780 : 540); syncUIAndBoard(); };
+    document.getElementById('btn-traces').onclick = (e) => {
+      state.highlightTraces = !state.highlightTraces;
+      e.currentTarget.classList.toggle('active', state.highlightTraces);
+      syncUIAndBoard();
+    };
+    document.getElementById('btn-cam-3d').onclick = () => { camTarget.theta = 0.28; camTarget.phi = 0.72; camTarget.radius = 92; };
+    document.getElementById('btn-cam-top').onclick = () => { camTarget.theta = 0.0; camTarget.phi = 0.09; camTarget.radius = 86; };
+    document.getElementById('btn-cam-bot').onclick = () => { camTarget.theta = 0.0; camTarget.phi = Math.PI - 0.32; camTarget.radius = 90; };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === '1') { state.x ^= 1; playClick(720); syncUIAndBoard(); }
+      else if (e.key === '2') { state.w ^= 1; playClick(720); syncUIAndBoard(); }
+      else if (e.key === '3') { state.acc ^= 1; playClick(720); syncUIAndBoard(); }
+      else if (e.key.toLowerCase() === 'p') { state.power = !state.power; playClick(400); syncUIAndBoard(); }
+      else if (e.key.toLowerCase() === 'r') { camTarget.theta = 0.28; camTarget.phi = 0.72; camTarget.radius = 92; }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ==================== 8. 主动画循环 ====================
+    syncUIAndBoard();
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      updateCamera();
+
+      // 滑块开关平滑移动动画 (左=-1.35mm=0, 右=+1.35mm=1)
+      for (const k of ['x', 'w', 'acc']) {
+        const targetX = state[k] ? 1.35 : -1.35;
+        switchKnobs[k].position.x += (targetX - switchKnobs[k].position.x) * 0.25;
+      }
+
+      // USB-C 插头插拔动画
+      const targetCableX = state.power ? (toX(165) - 3.5) : (toX(165) - 11.5);
+      cableGroup.position.x += (targetCableX - cableGroup.position.x) * 0.18;
+
+      // 高电平走线电流脉冲动画
+      for (const orb of pulseOrbs) {
+        if (!orb.mesh.visible) continue;
+        orb.t = (orb.t + dt * 0.55) % 1;
+        const segs = orb.pts.length - 1;
+        const scaled = orb.t * segs;
+        const idx = Math.min(Math.floor(scaled), segs - 1);
+        const frac = scaled - idx;
+        orb.mesh.position.lerpVectors(orb.pts[idx], orb.pts[idx + 1], frac);
+      }
+
+      renderer.render(scene, camera);
+    }
+    animate();
+  })();
+  </script>
+</body>
+</html>

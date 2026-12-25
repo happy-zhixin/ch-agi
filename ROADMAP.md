@@ -23,8 +23,9 @@
   - 6 步真实流片动画（架构 → Verilog → NAND 网表 → GDSII 版图 → EUV 光刻晶圆 → CoWoS 封装）+ 4×4 手绘图像全链路识别（DRAM → SRAM → 64 次 MAC → ReLU）
 - [x] **真机硬核实操：Icarus Verilog 真硬件仿真与 GTKWave 波形 + 嘉立创打板路线** — `act1_chip_sim/05_real_verilog_lab/`
   - 本机已安装官方 `iverilog` + `vvp` + `gtkwave`，真编译仿真 `mini_tpu_2x2.v` 4/4 PASS 并生成真实波形 `mini_tpu_wave.vcd`
-- [ ] **实体硬件纪念板：嘉立创打板《Ch AGI · 1-Bit MAC v1.0》** — `act1_chip_sim/06_jlcpcb_hardware_board/`
-  - 完整 BOM、逐针脚防翻车连线表与嘉立创 EDA 实操指南已备妥：`Ch_AGI_MAC_v1_Design_Guide.md`
+- [x] **实体硬件纪念板：嘉立创打板《Ch AGI · 1-Bit MAC v1.0》** — `act1_chip_sim/06_jlcpcb_hardware_board/`
+  - 完整 BOM、逐针脚防翻车连线表与嘉立创 EDA 实操指南：`Ch_AGI_MAC_v1_Design_Guide.md`
+  - 已在桌面端嘉立创 EDA 专业版 `Ch_AGI_MAC_Pro` 实时完成 18 器件原理图 + 70×45mm 双层手工布线 PCB + 双面 45° 倒角 GND 铺铜，严格 DRC **0 错误 0 警告**，并导出全套制造文件（`fab_output/`：Gerber / BOM / CPL / PDF）
 
 ---
 

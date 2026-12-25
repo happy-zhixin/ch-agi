@@ -21,6 +21,8 @@
 - [x] **终章：真实芯片设计流片全流程 + 真实手绘图像识别实跑** — `act1_chip_sim/04_real_chip_tapeout/`
   - 真实可综合 Verilog RTL 硬件代码：`act1_chip_sim/04_real_chip_tapeout/mini_tpu.v`
   - 6 步真实流片动画（架构 → Verilog → NAND 网表 → GDSII 版图 → EUV 光刻晶圆 → CoWoS 封装）+ 4×4 手绘图像全链路识别（DRAM → SRAM → 64 次 MAC → ReLU）
+- [x] **真机硬核实操：Icarus Verilog 真硬件仿真与 GTKWave 波形 + 嘉立创打板路线** — `act1_chip_sim/05_real_verilog_lab/`
+  - 本机已安装官方 `iverilog` + `vvp` + `gtkwave`，真编译仿真 `mini_tpu_2x2.v` 4/4 PASS 并生成真实波形 `mini_tpu_wave.vcd`
 
 ---
 

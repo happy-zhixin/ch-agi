@@ -1,0 +1,292 @@
+$date
+	Fri Dec 25 17:21:07 2026
+$end
+$version
+	Icarus Verilog
+$end
+$timescale
+	1ps
+$end
+$scope module tb_mini_tpu_2x2 $end
+$var wire 16 ! y_col1 [15:0] $end
+$var wire 16 " y_col0 [15:0] $end
+$var reg 1 # clk $end
+$var reg 1 $ load_w $end
+$var reg 1 % rst_n $end
+$var reg 8 & w00 [7:0] $end
+$var reg 8 ' w01 [7:0] $end
+$var reg 8 ( w10 [7:0] $end
+$var reg 8 ) w11 [7:0] $end
+$var reg 8 * x_row0 [7:0] $end
+$var reg 8 + x_row1 [7:0] $end
+$var integer 32 , pass_count [31:0] $end
+$scope module dut $end
+$var wire 1 # clk $end
+$var wire 1 $ load_w $end
+$var wire 1 % rst_n $end
+$var wire 8 - w00 [7:0] $end
+$var wire 8 . w01 [7:0] $end
+$var wire 8 / w10 [7:0] $end
+$var wire 8 0 w11 [7:0] $end
+$var wire 8 1 x_row0 [7:0] $end
+$var wire 8 2 x_row1 [7:0] $end
+$var wire 16 3 y_col1 [15:0] $end
+$var wire 16 4 y_col0 [15:0] $end
+$var wire 8 5 x_unused_11 [7:0] $end
+$var wire 8 6 x_unused_01 [7:0] $end
+$var wire 8 7 x_10_to_11 [7:0] $end
+$var wire 8 8 x_00_to_01 [7:0] $end
+$var wire 16 9 p_01_to_11 [15:0] $end
+$var wire 16 : p_00_to_10 [15:0] $end
+$var parameter 32 ; ACC_WIDTH $end
+$var parameter 32 < IN_WIDTH $end
+$scope module pe00 $end
+$var wire 1 # clk $end
+$var wire 1 $ load_w $end
+$var wire 16 = p_in [15:0] $end
+$var wire 1 % rst_n $end
+$var wire 8 > w_in [7:0] $end
+$var wire 8 ? x_in [7:0] $end
+$var parameter 32 @ ACC_WIDTH $end
+$var parameter 32 A IN_WIDTH $end
+$var reg 16 B p_out [15:0] $end
+$var reg 8 C weight_reg [7:0] $end
+$var reg 8 D x_out [7:0] $end
+$upscope $end
+$scope module pe01 $end
+$var wire 1 # clk $end
+$var wire 1 $ load_w $end
+$var wire 16 E p_in [15:0] $end
+$var wire 1 % rst_n $end
+$var wire 8 F w_in [7:0] $end
+$var wire 8 G x_in [7:0] $end
+$var parameter 32 H ACC_WIDTH $end
+$var parameter 32 I IN_WIDTH $end
+$var reg 16 J p_out [15:0] $end
+$var reg 8 K weight_reg [7:0] $end
+$var reg 8 L x_out [7:0] $end
+$upscope $end
+$scope module pe10 $end
+$var wire 1 # clk $end
+$var wire 1 $ load_w $end
+$var wire 16 M p_in [15:0] $end
+$var wire 1 % rst_n $end
+$var wire 8 N w_in [7:0] $end
+$var wire 8 O x_in [7:0] $end
+$var parameter 32 P ACC_WIDTH $end
+$var parameter 32 Q IN_WIDTH $end
+$var reg 16 R p_out [15:0] $end
+$var reg 8 S weight_reg [7:0] $end
+$var reg 8 T x_out [7:0] $end
+$upscope $end
+$scope module pe11 $end
+$var wire 1 # clk $end
+$var wire 1 $ load_w $end
+$var wire 16 U p_in [15:0] $end
+$var wire 1 % rst_n $end
+$var wire 8 V w_in [7:0] $end
+$var wire 8 W x_in [7:0] $end
+$var parameter 32 X ACC_WIDTH $end
+$var parameter 32 Y IN_WIDTH $end
+$var reg 16 Z p_out [15:0] $end
+$var reg 8 [ weight_reg [7:0] $end
+$var reg 8 \ x_out [7:0] $end
+$upscope $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+$comment Show the parameter values. $end
+$dumpall
+b1000 Y
+b10000 X
+b1000 Q
+b10000 P
+b1000 I
+b10000 H
+b1000 A
+b10000 @
+b1000 <
+b10000 ;
+$end
+#0
+$dumpvars
+b0 \
+b0 [
+b0 Z
+b0 W
+b100 V
+b0 U
+b0 T
+b0 S
+b0 R
+b0 O
+b11 N
+b0 M
+b0 L
+b0 K
+b0 J
+b0 G
+b1 F
+b0 E
+b0 D
+b0 C
+b0 B
+b0 ?
+b10 >
+b0 =
+b0 :
+b0 9
+b0 8
+b0 7
+b0 6
+b0 5
+b0 4
+b0 3
+b0 2
+b0 1
+b100 0
+b11 /
+b1 .
+b10 -
+b0 ,
+b0 +
+b0 *
+b100 )
+b11 (
+b1 '
+b10 &
+0%
+0$
+0#
+b0 "
+b0 !
+$end
+#5000
+1#
+#10000
+0#
+#12000
+1%
+#15000
+1#
+#20000
+1$
+0#
+#25000
+b100 [
+b11 S
+b1 K
+b10 C
+1#
+#30000
+b1 *
+b1 1
+b1 ?
+0$
+0#
+#35000
+b10 :
+b10 B
+b10 M
+b1 8
+b1 D
+b1 G
+1#
+#40000
+b10 +
+b10 2
+b10 O
+b11 *
+b11 1
+b11 ?
+0#
+#45000
+b1000 "
+b1000 4
+b1000 R
+b10 7
+b10 T
+b10 W
+b1 9
+b1 J
+b1 U
+b1 6
+b1 L
+b110 :
+b110 B
+b110 M
+b11 8
+b11 D
+b11 G
+1#
+#46000
+b1 ,
+#50000
+b1 +
+b1 2
+b1 O
+b0 *
+b0 1
+b0 ?
+0#
+#55000
+b0 :
+b0 B
+b0 M
+b0 8
+b0 D
+b0 G
+b11 9
+b11 J
+b11 U
+b11 6
+b11 L
+b1001 "
+b1001 4
+b1001 R
+b1 7
+b1 T
+b1 W
+b1001 !
+b1001 3
+b1001 Z
+b10 5
+b10 \
+1#
+#56000
+b11 ,
+#60000
+b0 +
+b0 2
+b0 O
+0#
+#65000
+b111 !
+b111 3
+b111 Z
+b1 5
+b1 \
+b0 "
+b0 4
+b0 R
+b0 7
+b0 T
+b0 W
+b0 9
+b0 J
+b0 U
+b0 6
+b0 L
+1#
+#66000
+b100 ,
+#70000
+0#
+#75000
+b0 !
+b0 3
+b0 Z
+b0 5
+b0 \
+1#
+#76000

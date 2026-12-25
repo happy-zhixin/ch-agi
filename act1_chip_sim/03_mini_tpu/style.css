@@ -153,6 +153,50 @@ code {
 .pe-box.loaded .pe-w { color: var(--amber); }
 
 /* ==================== 第 2 步：脉动阵列 ==================== */
+.anim-box {
+  background: #060b16; border: 1.5px solid rgba(52, 211, 153, 0.42); border-radius: 14px;
+  padding: 14px 16px; margin-bottom: 16px;
+}
+.anim-header {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.anim-sub { font-size: 12px; color: var(--muted); }
+.anim-ctrls { display: flex; gap: 8px; flex-wrap: wrap; }
+.anim-svg-wrap {
+  background: #080f1e; border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 12px; overflow: hidden; margin-bottom: 10px;
+}
+#anim-svg { width: 100%; height: auto; display: block; }
+.svg-col-title { fill: #fbbf24; font-size: 13px; font-weight: 800; }
+.svg-in-title { fill: #e2e8f0; font-size: 12px; font-weight: 700; }
+.svg-in-sub { fill: #22d3ee; font-size: 11.5px; font-weight: 700; }
+.track-line { stroke-width: 2.5; stroke-dasharray: 6 5; opacity: 0.7; }
+.track-line.cyan { stroke: #22d3ee; }
+.track-line.green { stroke: #34d399; }
+.track-txt { font-size: 10.5px; font-weight: 700; }
+.track-txt.cyan { fill: #38bdf8; }
+.track-txt.green { fill: #34d399; }
+
+.an-rect { fill: #111c32; stroke: #334155; stroke-width: 2; transition: all 0.25s; }
+.an-cell.lit .an-rect { fill: #0e2a42; stroke: #22d3ee; filter: drop-shadow(0 0 8px rgba(34,211,238,0.55)); }
+.an-cell.done .an-rect { fill: #0c2c24; stroke: #34d399; }
+.an-name { fill: #94a3b8; font-size: 11.5px; font-weight: 700; }
+.an-calc { fill: #f8fafc; font-family: var(--mono); font-size: 14.5px; font-weight: 900; }
+.an-out-rect { fill: #111c32; stroke: #334155; stroke-width: 1.5; transition: all 0.25s; }
+.an-out.done .an-out-rect { fill: rgba(16,185,129,0.22); stroke: #34d399; }
+.an-out-txt { fill: #64748b; font-family: var(--mono); font-size: 12.5px; font-weight: 800; }
+.an-out.done .an-out-txt { fill: #6ee7b7; }
+
+.fly-pill { transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s; }
+.fly-rect-cyan { fill: #0e7490; stroke: #22d3ee; stroke-width: 2; }
+.fly-rect-green { fill: #065f46; stroke: #34d399; stroke-width: 2; }
+.fly-rect-amber { fill: #92400e; stroke: #fbbf24; stroke-width: 2; }
+.fly-txt { fill: #fff; font-size: 12px; font-weight: 800; font-family: var(--mono); }
+
+.anim-caption {
+  background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(52, 211, 153, 0.35);
+  border-radius: 10px; padding: 9px 13px; font-size: 13px; color: #a7f3d0; line-height: 1.55;
+}
+
 .eq-banner {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   background: #070d1a; border: 1px solid #1e293b; border-radius: 12px; padding: 12px 16px; margin-bottom: 14px;

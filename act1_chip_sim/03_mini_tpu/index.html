@@ -96,6 +96,100 @@
       </div>
 
       <div class="card">
+        <!-- 🎬 新增：极简 3 秒慢动作动画讲解（只追顾客 1：苹果 + 香蕉！） -->
+        <div class="anim-box" id="s2-anim-box">
+          <div class="anim-header">
+            <div>
+              <div class="sec-title" style="margin-bottom:2px">🎬 动画讲解：只看【顾客 1】（1 个苹果 🍎 + 2 根香蕉 🍌）怎么 3 秒结完两家超市的账！</div>
+              <div class="anim-sub">先看懂这 3 秒慢动作飞球，下面完整矩阵乘法瞬间全懂！</div>
+            </div>
+            <div class="anim-ctrls">
+              <button class="ghost-btn" id="anim-reset-btn">🔄 重置</button>
+              <button class="ghost-btn" id="anim-step-btn">👣 看下一秒 (1/3)</button>
+              <button class="primary-btn" id="anim-play-btn">▶ 自动慢放讲解</button>
+            </div>
+          </div>
+
+          <div class="anim-svg-wrap">
+            <svg id="anim-svg" viewBox="0 0 760 300" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee" />
+                </marker>
+                <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+                </marker>
+              </defs>
+
+              <!-- 超市列标题 -->
+              <text x="290" y="24" text-anchor="middle" class="svg-col-title">🏪 A 超市（左列）</text>
+              <text x="550" y="24" text-anchor="middle" class="svg-col-title">🏪 B 超市（右列）</text>
+
+              <!-- 左侧入口标注 -->
+              <text x="86" y="74" text-anchor="middle" class="svg-in-title">第 1 秒进场</text>
+              <text x="86" y="94" text-anchor="middle" class="svg-in-sub">🍎 1 个苹果</text>
+
+              <text x="86" y="196" text-anchor="middle" class="svg-in-title">第 2 秒进场</text>
+              <text x="86" y="216" text-anchor="middle" class="svg-in-sub">🍌 2 根香蕉 (晚1秒!)</text>
+
+              <!-- 传递箭头轨道（向右传数量，向下传小票） -->
+              <line x1="145" y1="84" x2="205" y2="84" class="track-line cyan" marker-end="url(#arr-cyan)" />
+              <line x1="145" y1="206" x2="205" y2="206" class="track-line cyan" marker-end="url(#arr-cyan)" />
+              <line x1="375" y1="84" x2="465" y2="84" class="track-line cyan" marker-end="url(#arr-cyan)" />
+              <line x1="375" y1="206" x2="465" y2="206" class="track-line cyan" marker-end="url(#arr-cyan)" />
+              <text x="420" y="72" text-anchor="middle" class="track-txt cyan">向右传数量 →</text>
+              <text x="420" y="194" text-anchor="middle" class="track-txt cyan">向右传数量 →</text>
+
+              <line x1="290" y1="124" x2="290" y2="162" class="track-line green" marker-end="url(#arr-green)" />
+              <line x1="550" y1="124" x2="550" y2="162" class="track-line green" marker-end="url(#arr-green)" />
+              <text x="342" y="148" text-anchor="middle" class="track-txt green">向下传小票 ↓</text>
+              <text x="602" y="148" text-anchor="middle" class="track-txt green">向下传小票 ↓</text>
+
+              <!-- 4 颗收银员 MAC 格子 -->
+              <g id="an-cell-00" class="an-cell">
+                <rect x="210" y="46" width="160" height="76" rx="12" class="an-rect" />
+                <text x="290" y="70" text-anchor="middle" class="an-name">A 苹果员 (单价 2元)</text>
+                <text x="290" y="102" text-anchor="middle" class="an-calc" id="an-txt-00">等待苹果...</text>
+              </g>
+
+              <g id="an-cell-01" class="an-cell">
+                <rect x="470" y="46" width="160" height="76" rx="12" class="an-rect" />
+                <text x="550" y="70" text-anchor="middle" class="an-name">B 苹果员 (单价 1元)</text>
+                <text x="550" y="102" text-anchor="middle" class="an-calc" id="an-txt-01">等待邻居传球...</text>
+              </g>
+
+              <g id="an-cell-10" class="an-cell">
+                <rect x="210" y="168" width="160" height="76" rx="12" class="an-rect" />
+                <text x="290" y="192" text-anchor="middle" class="an-name">A 香蕉员 (单价 3元)</text>
+                <text x="290" y="224" text-anchor="middle" class="an-calc" id="an-txt-10">等小票 + 香蕉...</text>
+              </g>
+
+              <g id="an-cell-11" class="an-cell">
+                <rect x="470" y="168" width="160" height="76" rx="12" class="an-rect" />
+                <text x="550" y="192" text-anchor="middle" class="an-name">B 香蕉员 (单价 4元)</text>
+                <text x="550" y="224" text-anchor="middle" class="an-calc" id="an-txt-11">等小票 + 香蕉...</text>
+              </g>
+
+              <!-- 底部结账结果牌 -->
+              <g id="an-out-a" class="an-out">
+                <rect x="220" y="258" width="140" height="32" rx="8" class="an-out-rect" />
+                <text x="290" y="279" text-anchor="middle" class="an-out-txt" id="an-out-a-txt">A 超市小票：?</text>
+              </g>
+              <g id="an-out-b" class="an-out">
+                <rect x="480" y="258" width="140" height="32" rx="8" class="an-out-rect" />
+                <text x="550" y="279" text-anchor="middle" class="an-out-txt" id="an-out-b-txt">B 超市小票：?</text>
+              </g>
+
+              <!-- 动态飞行气泡层 -->
+              <g id="anim-tokens"></g>
+            </svg>
+          </div>
+
+          <div class="anim-caption" id="anim-caption">
+            👆 点击右上角 <strong>【▶ 自动慢放讲解】</strong> 或 <strong>【👣 看下一秒】</strong>，亲眼看着苹果、香蕉和小票怎么在 4 个收银员之间飞来飞去！
+          </div>
+        </div>
+
         <!-- 顶部目标算式一眼核对 -->
         <div class="eq-banner">
           <div class="eq-part">

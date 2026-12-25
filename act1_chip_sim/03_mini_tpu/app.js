@@ -76,6 +76,166 @@
   });
 
   // =========================================================================
+  // 第 2 步前置：🎬 3 秒慢动作动画讲解（只追顾客 1：1 个苹果 + 2 根香蕉！）
+  // =========================================================================
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const animState = { sec: 0, playing: false };
+
+  function spawnFlyingToken(text, colorClass, x1, y1, x2, y2, keepAtEnd = false) {
+    const layer = document.getElementById("anim-tokens");
+    const g = document.createElementNS(SVG_NS, "g");
+    g.setAttribute("class", "fly-pill");
+    g.style.transform = `translate(${x1}px, ${y1}px)`;
+
+    const rect = document.createElementNS(SVG_NS, "rect");
+    rect.setAttribute("x", -42);
+    rect.setAttribute("y", -14);
+    rect.setAttribute("width", 84);
+    rect.setAttribute("height", 28);
+    rect.setAttribute("rx", 14);
+    rect.setAttribute("class", colorClass);
+
+    const txt = document.createElementNS(SVG_NS, "text");
+    txt.setAttribute("x", 0);
+    txt.setAttribute("y", 4);
+    txt.setAttribute("text-anchor", "middle");
+    txt.setAttribute("class", "fly-txt");
+    txt.textContent = text;
+
+    g.appendChild(rect);
+    g.appendChild(txt);
+    layer.appendChild(g);
+
+    // 下一帧启动平滑飞行动画
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        g.style.transform = `translate(${x2}px, ${y2}px)`;
+      });
+    });
+
+    if (!keepAtEnd) {
+      setTimeout(() => {
+        g.style.opacity = "0";
+        setTimeout(() => g.remove(), 260);
+      }, 760);
+    }
+    return g;
+  }
+
+  function resetAppleBananaAnim() {
+    animState.sec = 0;
+    document.getElementById("anim-tokens").innerHTML = "";
+    ["00", "01", "10", "11"].forEach((id) => {
+      document.getElementById(`an-cell-${id}`).classList.remove("lit", "done");
+    });
+    document.getElementById("an-txt-00").textContent = "等待苹果...";
+    document.getElementById("an-txt-01").textContent = "等待邻居传球...";
+    document.getElementById("an-txt-10").textContent = "等小票 + 香蕉...";
+    document.getElementById("an-txt-11").textContent = "等小票 + 香蕉...";
+    document.getElementById("an-out-a").classList.remove("done");
+    document.getElementById("an-out-b").classList.remove("done");
+    document.getElementById("an-out-a-txt").textContent = "A 超市小票：?";
+    document.getElementById("an-out-b-txt").textContent = "B 超市小票：?";
+    document.getElementById("anim-step-btn").textContent = "👣 看下一秒 (1/3)";
+    document.getElementById("anim-caption").innerHTML =
+      "👆 点击右上角 <strong>【▶ 自动慢放讲解】</strong> 或 <strong>【👣 看下一秒】</strong>，亲眼看着苹果、香蕉和小票怎么在 4 个收银员之间飞来飞去！";
+  }
+
+  async function runAnimSecond(sec) {
+    const cap = document.getElementById("anim-caption");
+    document.getElementById("anim-tokens").innerHTML = "";
+    ["00", "01", "10", "11"].forEach((id) => document.getElementById(`an-cell-${id}`).classList.remove("lit"));
+
+    if (sec === 1) {
+      if (SFX) SFX.playPulse(3, false);
+      cap.innerHTML =
+        "⏱️ <strong>第 1 秒</strong>：顾客 1 把「🍎 1个苹果」送进左上角 → 算出 <strong>1×2 = 2元</strong>！紧接着它把 <strong>🧾 2元小票往下递</strong>，同时把 <strong>🍎 1个苹果往右传给隔壁 B 超市</strong>！";
+      spawnFlyingToken("🍎 1个", "fly-rect-cyan", 90, 84, 290, 84);
+      await new Promise((r) => setTimeout(r, 700));
+
+      document.getElementById("an-cell-00").classList.add("lit");
+      document.getElementById("an-txt-00").textContent = "1×2 = 2元";
+      if (SFX) SFX.playPulse(5, true);
+      await new Promise((r) => setTimeout(r, 380));
+
+      // 同时飞出两颗球停在半路，一眼看出传给谁！
+      spawnFlyingToken("🧾 2元", "fly-rect-green", 290, 118, 290, 152, true);
+      spawnFlyingToken("🍎 1个", "fly-rect-cyan", 355, 84, 420, 84, true);
+      document.getElementById("anim-step-btn").textContent = "👣 看下一秒 (2/3)";
+    } else if (sec === 2) {
+      if (SFX) SFX.playPulse(4, false);
+      cap.innerHTML =
+        "⏱️ <strong>第 2 秒（精准碰头！）</strong>：晚 1 秒进场的「🍌 2根香蕉」正好在左下角撞上楼上掉来的「🧾 2元」→ 算出 <strong>2 + 2×3 = 8元（A 超市结账完成！）</strong>；同时右上角接住隔壁传来的「🍎 1个」算出 <strong>1元</strong> 往下递！";
+      document.getElementById("an-cell-00").classList.add("done");
+      spawnFlyingToken("🍌 2根", "fly-rect-amber", 90, 206, 290, 206);
+      spawnFlyingToken("🧾 2元", "fly-rect-green", 290, 146, 290, 198);
+      spawnFlyingToken("🍎 1个", "fly-rect-cyan", 420, 84, 550, 84);
+      await new Promise((r) => setTimeout(r, 720));
+
+      document.getElementById("an-cell-10").classList.add("lit");
+      document.getElementById("an-txt-10").textContent = "2 + 2×3 = 8元";
+      document.getElementById("an-out-a").classList.add("done");
+      document.getElementById("an-out-a-txt").textContent = "✅ A 超市：8元";
+
+      document.getElementById("an-cell-01").classList.add("lit");
+      document.getElementById("an-txt-01").textContent = "1×1 = 1元";
+      if (SFX) SFX.playPulse(6, true);
+      await new Promise((r) => setTimeout(r, 420));
+
+      // 传给右下角！
+      spawnFlyingToken("🍌 2根", "fly-rect-amber", 355, 206, 420, 206, true);
+      spawnFlyingToken("🧾 1元", "fly-rect-green", 550, 118, 550, 152, true);
+      document.getElementById("anim-step-btn").textContent = "👣 看下一秒 (3/3)";
+    } else if (sec === 3) {
+      if (SFX) SFX.playPulse(5, false);
+      cap.innerHTML =
+        "🎉 <strong>第 3 秒（B 超市收尾！）</strong>：右下角同时接住头顶的「🧾 1元」和左边递来的「🍌 2根」→ 算出 <strong>1 + 2×4 = 9元（B 超市结账完成！）</strong> 看明白了吧：每个输入只读一次，像接力传球一样喂饱整排！";
+      document.getElementById("an-cell-10").classList.add("done");
+      document.getElementById("an-cell-01").classList.add("done");
+      spawnFlyingToken("🍌 2根", "fly-rect-amber", 420, 206, 550, 206);
+      spawnFlyingToken("🧾 1元", "fly-rect-green", 550, 146, 550, 198);
+      await new Promise((r) => setTimeout(r, 720));
+
+      document.getElementById("an-cell-11").classList.add("lit", "done");
+      document.getElementById("an-txt-11").textContent = "1 + 2×4 = 9元";
+      document.getElementById("an-out-b").classList.add("done");
+      document.getElementById("an-out-b-txt").textContent = "✅ B 超市：9元";
+      if (SFX) SFX.playSuccess();
+      document.getElementById("anim-step-btn").textContent = "🔄 再看一遍 (1/3)";
+    }
+  }
+
+  document.getElementById("anim-step-btn").addEventListener("click", async () => {
+    if (animState.playing) return;
+    animState.playing = true;
+    if (animState.sec >= 3) resetAppleBananaAnim();
+    animState.sec += 1;
+    await runAnimSecond(animState.sec);
+    animState.playing = false;
+  });
+
+  document.getElementById("anim-play-btn").addEventListener("click", async () => {
+    if (animState.playing) return;
+    animState.playing = true;
+    const btn = document.getElementById("anim-play-btn");
+    btn.disabled = true;
+    resetAppleBananaAnim();
+    for (let s = 1; s <= 3; s++) {
+      animState.sec = s;
+      await runAnimSecond(s);
+      if (s < 3) await new Promise((r) => setTimeout(r, 1100));
+    }
+    btn.disabled = false;
+    animState.playing = false;
+  });
+
+  document.getElementById("anim-reset-btn").addEventListener("click", () => {
+    if (animState.playing) return;
+    if (SFX) SFX.playSwitch(0);
+    resetAppleBananaAnim();
+  });
+
+  // =========================================================================
   // 第 2 步：2×2 脉动阵列（5 拍周期精确仿真：x 向右传，部分和 p 向下传！）
   // =========================================================================
   // 错拍输入安排：

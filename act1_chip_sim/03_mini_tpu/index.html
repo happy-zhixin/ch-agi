@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第一幕 · 第 3 关：迷你 AI 芯片 v1.0（2×2 脉动阵列）</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">💎</div>
+      <div>
+        <div class="title">ACT 1 · LAB 03 <span class="badge">迷你 AI 芯片 v1.0 · 收官关</span></div>
+        <div class="sub">把 4 颗 MAC 拼成 2×2 脉动阵列（Google TPU 核心），亲眼看矩阵乘法怎么在硅片上流动！</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="progress-pill">本关进度：<strong id="cleared-num">0</strong> / 3</div>
+      <a class="ghost-btn" href="../02_memory_and_clock/index.html" style="text-decoration:none">← 回第 2 关</a>
+    </div>
+  </header>
+
+  <nav class="step-nav">
+    <button class="step-tab active" data-step="1">
+      <span>1. 装填权重（把“盐”锁进 4 颗 MAC）</span>
+      <span class="tab-mark" id="mark-1">进行中</span>
+    </button>
+    <button class="step-tab" data-step="2">
+      <span>2. 心脏跳动：4 拍跑通 2×2 矩阵乘法</span>
+      <span class="tab-mark" id="mark-2">核心原理</span>
+    </button>
+    <button class="step-tab" data-step="3">
+      <span>3. 指令集实测：跑通 1 层神经网络</span>
+      <span class="tab-mark" id="mark-3">第一幕收官</span>
+    </button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ==================== 第 1 步：装填权重（权重驻留） ==================== -->
+    <section class="panel active" id="step-1">
+      <div class="intro-bar">
+        <div>
+          <h2>1. 权重驻留：把 2×2 权重矩阵提前“锁死”在 4 颗 MAC 里</h2>
+          <p>还记得昨晚的“盐罐子”吗？在 Google TPU 这种 <strong>脉动阵列（Systolic Array）</strong> 里，我们在开算前先把 4 个权重 <code>W</code> 一次性装进 4 颗 MAC 各自的专属寄存器里，后面整场计算再也不用去显存搬权重！</p>
+        </div>
+        <div class="goal-chip" id="goal-1">⬜ 目标：执行 LOAD_W，把权重装进 2×2 方阵！</div>
+      </div>
+
+      <div class="card">
+        <div class="load-stage">
+          <div class="mat-editor">
+            <div class="sec-title">📦 显存中的权重矩阵 W（可自由修改数字）</div>
+            <div class="mat-2x2">
+              <input type="number" id="w00" value="2" min="-9" max="9" />
+              <input type="number" id="w01" value="1" min="-9" max="9" />
+              <input type="number" id="w10" value="3" min="-9" max="9" />
+              <input type="number" id="w11" value="4" min="-9" max="9" />
+            </div>
+            <button class="primary-btn full-btn" id="s1-load-btn">⚡ 执行指令：LOAD_W（装填权重）</button>
+          </div>
+
+          <div class="big-arrow">➜</div>
+
+          <div class="tpu-preview">
+            <div class="sec-title">💎 你的 2×2 迷你 TPU 方阵（4 颗 MAC）</div>
+            <div class="pe-grid-2x2" id="s1-pe-grid">
+              <div class="pe-box" id="s1-pe-00"><div class="pe-id">MAC (0,0)</div><div class="pe-w" id="s1-w-00">空</div></div>
+              <div class="pe-box" id="s1-pe-01"><div class="pe-id">MAC (0,1)</div><div class="pe-w" id="s1-w-01">空</div></div>
+              <div class="pe-box" id="s1-pe-10"><div class="pe-id">MAC (1,0)</div><div class="pe-w" id="s1-w-10">空</div></div>
+              <div class="pe-box" id="s1-pe-11"><div class="pe-id">MAC (1,1)</div><div class="pe-w" id="s1-w-11">空</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="explain-box" id="s1-explain">
+          💡 点击左边 <strong>【⚡ 执行指令：LOAD_W】</strong>，把 4 个权重锁进 4 颗 MAC 的内部寄存器。你也可以改成自己喜欢的小整数再装填！
+        </div>
+
+        <div class="next-row hidden" id="s1-next-row">
+          <span>✅ 4 颗 MAC 已全部装弹就绪！现在让数据像血液一样一拍拍流过它们吧！</span>
+          <button class="primary-btn" data-goto="2">进入第 2 步：亲手敲时钟跑脉动阵列 ➜</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 第 2 步：2×2 脉动阵列单步透视 ==================== -->
+    <section class="panel" id="step-2">
+      <div class="intro-bar">
+        <div>
+          <h2>2. 心脏跳动：每敲 1 拍时钟，输入向右传、结果向下流！</h2>
+          <p>每颗 MAC 只做两件极其简单的事：<strong>① 用完左边来的 <code>x</code>，顺手向右递给邻居</strong>；<strong>② 算出 <code>上面来的和 + x×w</code>，顺手向下递给邻居</strong>。就像接力传球，4 拍就把整个矩阵乘法算完！</p>
+        </div>
+        <div class="goal-chip" id="goal-2">⬜ 目标：逐拍敲完 4 拍时钟，亲眼看到矩阵 Y 从芯片底部掉出来！</div>
+      </div>
+
+      <div class="card">
+        <!-- 顶部目标算式一眼核对 -->
+        <div class="eq-banner">
+          <div class="eq-part">
+            <span class="eq-label">输入矩阵 X</span>
+            <div class="mini-mat" id="s2-mat-x"></div>
+          </div>
+          <span class="eq-sym">×</span>
+          <div class="eq-part">
+            <span class="eq-label">驻留权重 W</span>
+            <div class="mini-mat" id="s2-mat-w"></div>
+          </div>
+          <span class="eq-sym">=</span>
+          <div class="eq-part">
+            <span class="eq-label">手算标准答案</span>
+            <div class="mini-mat answer" id="s2-mat-ans"></div>
+          </div>
+          <div class="eq-actions">
+            <button class="ghost-btn" id="s2-reset-btn">🔄 重置</button>
+            <button class="clock-btn" id="s2-tick-btn">⏱️ 敲下一拍时钟（第 1 / 4 拍）</button>
+          </div>
+        </div>
+
+        <!-- 脉动阵列核心动画图 -->
+        <div class="systolic-layout">
+          <!-- 左侧输入队列（错拍进场！） -->
+          <div class="feeder-col">
+            <div class="feeder-row">
+              <div class="feeder-label">第 1 路输入 ➜</div>
+              <div class="feeder-slots" id="feed-row-0"></div>
+            </div>
+            <div class="feeder-row">
+              <div class="feeder-label">第 2 路输入<br><small>（故意晚 1 拍！）</small> ➜</div>
+              <div class="feeder-slots" id="feed-row-1"></div>
+            </div>
+          </div>
+
+          <!-- 中央 2x2 MAC 脉动阵列 -->
+          <div class="array-center">
+            <div class="top-zeros">
+              <span>顶部初始和 = 0 ↓</span>
+              <span>顶部初始和 = 0 ↓</span>
+            </div>
+            <div class="pe-grid-live">
+              <div class="pe-live" id="pe-00">
+                <div class="pl-head"><span>MAC (0,0)</span><span class="pl-w" id="pl-w-00">w=2</span></div>
+                <div class="pl-calc" id="pl-c-00">待命</div>
+                <div class="pl-flow" id="pl-f-00">右传 x:-- | 下传和:--</div>
+              </div>
+              <div class="pe-live" id="pe-01">
+                <div class="pl-head"><span>MAC (0,1)</span><span class="pl-w" id="pl-w-01">w=1</span></div>
+                <div class="pl-calc" id="pl-c-01">待命</div>
+                <div class="pl-flow" id="pl-f-01">右传 x:-- | 下传和:--</div>
+              </div>
+              <div class="pe-live" id="pe-10">
+                <div class="pl-head"><span>MAC (1,0)</span><span class="pl-w" id="pl-w-10">w=3</span></div>
+                <div class="pl-calc" id="pl-c-10">待命</div>
+                <div class="pl-flow" id="pl-f-10">右传 x:-- | 下传和:--</div>
+              </div>
+              <div class="pe-live" id="pe-11">
+                <div class="pl-head"><span>MAC (1,1)</span><span class="pl-w" id="pl-w-11">w=4</span></div>
+                <div class="pl-calc" id="pl-c-11">待命</div>
+                <div class="pl-flow" id="pl-f-11">右传 x:-- | 下传和:--</div>
+              </div>
+            </div>
+
+            <!-- 底部结果收集槽 -->
+            <div class="bottom-out">
+              <div class="out-col">
+                <div class="out-tag">↓ 第 1 列输出</div>
+                <div class="out-slots" id="out-col-0">
+                  <span class="out-pill" id="out-00">Y[0,0]=?</span>
+                  <span class="out-pill" id="out-10">Y[1,0]=?</span>
+                </div>
+              </div>
+              <div class="out-col">
+                <div class="out-tag">↓ 第 2 列输出</div>
+                <div class="out-slots" id="out-col-1">
+                  <span class="out-pill" id="out-01">Y[0,1]=?</span>
+                  <span class="out-pill" id="out-11">Y[1,1]=?</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="explain-box" id="s2-explain">
+          💡 点击右上角 <strong>【⏱️ 敲下一拍时钟】</strong>，一步步看数据怎么向右传递、累加和怎么向下掉落！注意看<strong>第 2 路为什么故意晚 1 拍进场</strong>——就是为了刚好接住上面掉下来的半成品！
+        </div>
+
+        <div class="next-row hidden" id="s2-next-row">
+          <span>🎉 严丝合缝！你的 2×2 迷你 TPU 算出的结果和数学答案 100% 一致！每个输入只读了一次内存就喂饱了整行！</span>
+          <button class="primary-btn" data-goto="3">进入第 3 步：用 4 行指令跑通 1 层神经网络 ➜</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 第 3 步：指令集 ISA + ReLU 跑通真实神经网络一层 ==================== -->
+    <section class="panel" id="step-3">
+      <div class="intro-bar green-bar">
+        <div>
+          <h2>3. 迷你 AI 芯片 v1.0 完整运行：用 4 行指令跑通 1 层神经网络！</h2>
+          <p>硬件造好后，软件怎么指挥芯片？靠<strong>指令集（ISA）</strong>！下面是一段真实的 4 行迷你 TPU 指令：加载权重 → 加载输入 → 脉动阵列矩阵乘 → <strong>ReLU 激活函数</strong>（把负数归零，给 AI 注入“非线性决策”能力）。</p>
+        </div>
+        <div class="goal-chip" id="goal-3">⬜ 目标：执行这段 4 行指令程序，完成第一幕总验收！</div>
+      </div>
+
+      <div class="card">
+        <div class="isa-grid">
+          <!-- 左侧：4 行极简芯片指令程序 -->
+          <div class="isa-code-box">
+            <div class="sec-title">📜 迷你 TPU 指令程序（ISA）</div>
+            <div class="isa-list" id="s3-isa-list">
+              <div class="isa-line" id="isa-0"><span class="pc">01</span><code>LOAD_W  [[2, 1], [3, 4]]</code><small>把 4 个权重锁进 2×2 脉动阵列</small></div>
+              <div class="isa-line" id="isa-1"><span class="pc">02</span><code>LOAD_X  [[1, 2], [3, -4]]</code><small>从显存载入 2 条输入（含负数 -4）</small></div>
+              <div class="isa-line" id="isa-2"><span class="pc">03</span><code>MATMUL  2x2</code><small>启动 4 颗 MAC 并行脉动计算 X × W</small></div>
+              <div class="isa-line" id="isa-3"><span class="pc">04</span><code>RELU</code><small>激活电路：所有小于 0 的得分直接清零！</small></div>
+            </div>
+            <button class="primary-btn full-btn" id="s3-run-btn">▶ 运行完整 AI 芯片程序</button>
+          </div>
+
+          <!-- 右侧：实时硬件寄存器与输出监视器 -->
+          <div class="isa-monitor">
+            <div class="sec-title">🖥️ 芯片内部实时状态</div>
+            <div class="mon-row">
+              <div class="mon-card">
+                <span>驻留权重 W</span>
+                <div class="mon-val" id="s3-mon-w">未加载</div>
+              </div>
+              <div class="mon-card">
+                <span>输入缓存 X</span>
+                <div class="mon-val" id="s3-mon-x">未加载</div>
+              </div>
+            </div>
+            <div class="mon-row">
+              <div class="mon-card">
+                <span>MATMUL 原始输出</span>
+                <div class="mon-val" id="s3-mon-raw">等待计算</div>
+              </div>
+              <div class="mon-card highlight-card">
+                <span>RELU 最终神经网络输出</span>
+                <div class="mon-val" id="s3-mon-relu">等待激活</div>
+              </div>
+            </div>
+            <div class="explain-box" id="s3-explain" style="margin-top:10px">
+              💡 点击左下角 <strong>【▶ 运行完整 AI 芯片程序】</strong>，观察程序指针如何一步步驱动你的硬件完成一次完整的神经网络前向推理！
+            </div>
+          </div>
+        </div>
+
+        <!-- 第一幕圆满结业大卡片 -->
+        <div class="act1-victory hidden" id="act1-victory">
+          <div class="vic-head">🏆 第一幕《迷你 AI 芯片 v1.0》圆满结业！</div>
+          <p>你已经亲手把整个 AI 芯片底层彻底打穿，眼里再也没有黑盒子了：</p>
+          <div class="chain-pills">
+            <span>1. NAND 开关</span> ➜
+            <span>2. 加法器 &amp; MAC</span> ➜
+            <span>3. 寄存器 &amp; 内存墙</span> ➜
+            <span>4. 2×2 脉动阵列</span> ➜
+            <span>5. 指令集 &amp; ReLU</span>
+          </div>
+          <div class="vic-next">
+            🚀 <strong>下一站：第二幕正式开启！</strong><br />
+            我们将从芯片跃升到真正的 <strong>AI 模型内核（神经网络 &amp; Transformer）+ GitHub + 网络与服务器部署 + 亲手做能发链接给别人用的 AI 应用</strong>！
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../01_logic_and_mac/game/sound_fx.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

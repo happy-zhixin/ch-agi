@@ -15,10 +15,9 @@
 - [x] **第 2 关：时钟、寄存器与片上存储（SRAM vs DRAM）** — `act1_chip_sim/02_memory_and_clock/`
   - 极简核心 3 步交互实验已上线：`act1_chip_sim/02_memory_and_clock/index.html`
   - 理解 1-Bit 寄存器锁存记忆 → MAC 时钟反馈闭环 → 亲眼实测片外显存 DRAM 内存墙 vs 片上 SRAM 权重复用（提速 3.8 倍、省电 81%）
-- [ ] **第 3 关：迷你 AI 芯片 v1.0（脉动阵列 + 指令集 + 可视化仪表盘）**
-  - 把多个 MAC 拼成微型 **脉动阵列（类 Google TPU 架构）**
-  - 设计极简指令集（`LOAD` / `MATMUL` / `RELU` / `STORE`）
-  - 做出网页可视化：看数据一拍拍流过芯片，实时显示周期数、利用率与能耗
+- [x] **第 3 关：迷你 AI 芯片 v1.0（脉动阵列 + 指令集 + 可视化仪表盘）** — `act1_chip_sim/03_mini_tpu/`
+  - 极简核心 3 步收官实验已上线：`act1_chip_sim/03_mini_tpu/index.html`
+  - 权重驻留 `LOAD_W` → 4 拍 2×2 脉动阵列（Google TPU 核心：输入右传、部分和下流）→ 4 行 ISA 指令集跑通 `MATMUL + RELU` 完整一层神经网络！
 
 ---
 

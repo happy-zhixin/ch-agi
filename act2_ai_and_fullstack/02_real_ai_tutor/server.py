@@ -78,7 +78,7 @@ def get_gpu_stats() -> dict[str, Any]:
 
 async def get_ollama_models(base_url: str = "http://127.0.0.1:11434") -> dict[str, Any]:
     try:
-        async with httpx.AsyncClient(timeout=2.5) as client:
+        async with httpx.AsyncClient(timeout=2.5, trust_env=False) as client:
             r = await client.get(f"{base_url.rstrip('/')}/api/tags")
             r.raise_for_status()
             data = r.json()
@@ -241,7 +241,7 @@ async def chat_stream(req: ChatRequest) -> StreamingResponse:
                     model = info["models"][0]["name"]
 
                 yield f"data: {json.dumps({'type': 'meta', 'provider': 'Ollama 本地 INT4', 'model': model}, ensure_ascii=False)}\n\n"
-                async with httpx.AsyncClient(timeout=180.0) as client:
+                async with httpx.AsyncClient(timeout=180.0, trust_env=False) as client:
                     async with client.stream(
                         "POST",
                         f"{base}/api/chat",

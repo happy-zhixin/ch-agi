@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ch AGI · 2×2 苹果香蕉 3D PCB 脉动阵列</title>
+  <style>
+    :root {
+      --bg: #080d14;
+      --panel: rgba(15, 23, 34, 0.88);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --gold: #facc15;
+      --green: #22c55e;
+      --apple: #fb7185;
+      --banana: #fde047;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 30%, #152236 0%, #070b11 75%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      user-select: none;
+    }
+    #canvas-wrap { position: fixed; inset: 0; cursor: grab; }
+    #canvas-wrap:active { cursor: grabbing; }
+
+    /* 3D 空间浮标层（精准投影在 4 块 PCB 上方） */
+    #labels-layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden;
+    }
+    .pcb-tag {
+      position: absolute; transform: translate(-50%, -100%);
+      background: rgba(9, 15, 25, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px; padding: 6px 10px;
+      text-align: center; min-width: 132px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s, opacity 0.2s;
+    }
+    .pcb-tag.active {
+      border-color: #38bdf8;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.45);
+      transform: translate(-50%, -108%) scale(1.04);
+    }
+    .pcb-tag.dim { opacity: 0.38; }
+    .pcb-tag .t-head {
+      font-size: 11px; color: #cbd5e1; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .pcb-tag .t-w {
+      background: rgba(250, 204, 21, 0.18); color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      border-radius: 5px; padding: 0 5px; font-size: 10.5px;
+    }
+    .pcb-tag .t-calc {
+      margin-top: 3px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12.5px; font-weight: 800; color: #7dd3fc;
+    }
+    .pcb-tag .t-calc.idle { color: #64748b; font-weight: 600; font-size: 11.5px; }
+
+    .flow-badge {
+      position: absolute; transform: translate(-50%, -50%);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11.5px; font-weight: 800;
+      padding: 3px 8px; border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.55);
+    }
+    .flow-badge.apple { background: rgba(244, 63, 94, 0.92); color: #fff; border: 1px solid #fecdd3; }
+    .flow-badge.banana { background: rgba(234, 179, 8, 0.94); color: #1e1b05; border: 1px solid #fef08a; }
+    .flow-badge.acc { background: rgba(14, 165, 233, 0.94); color: #fff; border: 1px solid #bae6fd; }
+    .flow-badge.out { background: rgba(34, 197, 94, 0.94); color: #052e16; border: 1px solid #bbf7d0; }
+    .flow-badge.port {
+      background: rgba(15, 23, 34, 0.85); color: #cbd5e1;
+      border: 1px solid rgba(148,163,184,0.35); font-size: 11px;
+    }
+
+    /* 顶部 HUD */
+    .hud-top {
+      position: fixed; top: 14px; left: 14px; right: 14px;
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 12px; pointer-events: none; z-index: 10; flex-wrap: wrap;
+    }
+    .card {
+      pointer-events: auto;
+      background: var(--panel); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 11px 15px; box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    }
+    .brand-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand-title { font-size: 15.5px; font-weight: 800; }
+    .pill-link {
+      font-size: 11.5px; font-weight: 600; text-decoration: none;
+      padding: 3px 9px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16); color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      transition: all 0.15s;
+    }
+    .pill-link:hover { background: rgba(56, 189, 248, 0.3); }
+    .brand-sub { margin-top: 4px; font-size: 12px; color: var(--muted); }
+
+    /* 矩阵卡 */
+    .mat-card { display: flex; align-items: center; gap: 10px; font-family: ui-monospace, Consolas, monospace; }
+    .mat-block { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .mat-lbl { font-size: 10.5px; color: var(--muted); font-family: sans-serif; }
+    .mat-grid {
+      display: grid; grid-template-columns: repeat(2, 28px); gap: 3px;
+      background: rgba(2, 6, 23, 0.65); padding: 4px; border-radius: 8px;
+      border: 1px solid rgba(148,163,184,0.22);
+    }
+    .mat-cell {
+      height: 24px; display: flex; align-items: center; justify-content: center;
+      font-size: 12.5px; font-weight: 800; border-radius: 5px;
+      background: rgba(30, 41, 59, 0.7); color: #cbd5e1;
+      transition: all 0.25s;
+    }
+    .mat-cell.done {
+      background: rgba(34, 197, 94, 0.28); color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.7);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.35);
+    }
+    .mat-cell.w { color: #fde047; }
+    .mat-op { font-size: 15px; font-weight: 800; color: var(--muted); }
+
+    /* 底部解说 + 控制坞 */
+    .hud-bottom {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      max-width: calc(100vw - 24px); z-index: 10;
+    }
+    .narration {
+      background: rgba(15, 23, 34, 0.92); backdrop-filter: blur(12px);
+      border: 1px solid rgba(250, 204, 21, 0.38); border-radius: 12px;
+      padding: 8px 16px; font-size: 13px; color: #fef9c3; font-weight: 600;
+      text-align: center; box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      max-width: 820px;
+    }
+    .dock {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+      background: var(--panel); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 16px;
+      padding: 8px 12px; box-shadow: 0 14px 36px rgba(0,0,0,0.5);
+    }
+    .sep { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
+    button {
+      appearance: none; border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.82); color: var(--text);
+      padding: 8px 13px; border-radius: 10px;
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.15s;
+    }
+    button:hover { background: rgba(51, 65, 85, 0.95); border-color: rgba(148,163,184,0.5); }
+    button.primary {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border-color: #fbbf24; color: #fff;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
+    }
+    button.primary:hover { filter: brightness(1.1); }
+    button.active {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: rgba(56, 189, 248, 0.75); color: #bae6fd;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="labels-layer"></div>
+
+  <div class="hud-top">
+    <div class="card">
+      <div class="brand-row">
+        <span class="brand-title">Ch AGI · 4 块真实 PCB 焊成 2×2 苹果香蕉脉动流</span>
+        <a class="pill-link" href="./board_3d.html">← 回到单块 1:1 实体板</a>
+      </div>
+      <div class="brand-sub">上排两块绿板=🍎苹果收银员，下排两块绿板=🍌香蕉收银员 · 横线右传水果数(X)，竖线下掉账单(ACC)</div>
+    </div>
+
+    <div class="card mat-card">
+      <div class="mat-block">
+        <div class="mat-lbl">顾客买的水果 X</div>
+        <div class="mat-grid">
+          <div class="mat-cell" style="color:#fda4af">1</div><div class="mat-cell" style="color:#fde047">2</div>
+          <div class="mat-cell" style="color:#fda4af">3</div><div class="mat-cell" style="color:#fde047">1</div>
+        </div>
+      </div>
+      <div class="mat-op">×</div>
+      <div class="mat-block">
+        <div class="mat-lbl">两家店单价 W</div>
+        <div class="mat-grid">
+          <div class="mat-cell w">2</div><div class="mat-cell w">1</div>
+          <div class="mat-cell w">3</div><div class="mat-cell w">4</div>
+        </div>
+      </div>
+      <div class="mat-op">=</div>
+      <div class="mat-block">
+        <div class="mat-lbl">底部吐出总价 Y</div>
+        <div class="mat-grid">
+          <div class="mat-cell" id="y-00">?</div><div class="mat-cell" id="y-01">?</div>
+          <div class="mat-cell" id="y-10">?</div><div class="mat-cell" id="y-11">?</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="narration" id="narration">准备就绪：4 块 Ch AGI 绿板已用铜线连成 2×2 田字格！点击「敲下一拍时钟」看 🍎苹果、🍌香蕉 和 账单(ACC) 如何在 4 块真板子之间流动！</div>
+    <div class="dock">
+      <button id="btn-step" class="primary">⏱️ 敲下一拍时钟（第 1 / 4 拍）</button>
+      <button id="btn-auto">▶️ 自动演示</button>
+      <button id="btn-reset">🔄 重置</button>
+      <div class="sep"></div>
+      <button id="btn-focus-c1" title="高亮只追踪顾客 1（1个苹果+2根香蕉）走过的板子与连线">🎯 只追踪顾客 1</button>
+      <div class="sep"></div>
+      <button id="btn-cam-3d">3D 视角</button>
+      <button id="btn-cam-top">正俯视</button>
+      <button id="btn-cam-low">低角看连线</button>
+    </div>
+  </div>
+
+  <script src="../01_logic_and_mac/game/vendor/three.min.js"></script>
+  <script>
+  (function() {
+    // ==================== 1. 4 拍苹果香蕉脉动流精确状态机（与 Lab 03 & Verilog 4/4 完全一致） ====================
+    // X = [[1, 2], [3, 1]] (行=顾客1/2, 列=🍎/🍌)
+    // W = [[2, 1], [3, 4]] (行=🍎/🍌, 列=A店/B店)
+    // Y = [[8, 9], [9, 7]]
+    const BOARDS_META = [
+      { id: '00', row: 0, col: 0, gx: -46, gz: -32, title: 'MAC(0,0) A店🍎', w: 2, fruit: '🍎' },
+      { id: '01', row: 0, col: 1, gx:  46, gz: -32, title: 'MAC(0,1) B店🍎', w: 1, fruit: '🍎' },
+      { id: '10', row: 1, col: 0, gx: -46, gz:  32, title: 'MAC(1,0) A店🍌', w: 3, fruit: '🍌' },
+      { id: '11', row: 1, col: 1, gx:  46, gz:  32, title: 'MAC(1,1) B店🍌', w: 4, fruit: '🍌' }
+    ];
+
+    const BEATS = [
+      {
+        beat: 0,
+        narration: '准备就绪：4 块 Ch AGI 绿板已连成 2×2 田字格！上排板存苹果单价(2,1)，下排板存香蕉单价(3,4)。点击「敲下一拍时钟」出发！',
+        cells: { '00': null, '01': null, '10': null, '11': null },
+        packets: [],
+        activeWires: [],
+        outputs: {}
+      },
+      {
+        beat: 1,
+        narration: '第 1 拍：顾客 1 的【1 个🍎】进入左上绿板 MAC(0,0) → 0 + 1×2 = ¥2！算完立刻顺着竖直金线掉向楼下，同时【1 个🍎】往右传给 B 店；🍌香蕉故意晚 1 拍还在门口等！',
+        cells: {
+          '00': { cust: 1, text: '0 + 1×2 = ¥2', x: 1, acc: 0, out: 2 }
+        },
+        packets: [
+          { kind: 'apple',  label: '🍎×1', from: [-105, -32], to: [-46, -32], cust: 1 },
+          { kind: 'acc',    label: 'ACC=¥2 ↓', from: [-46, -32], to: [-46, 32], cust: 1 },
+          { kind: 'apple',  label: '🍎×1 →', from: [-46, -32], to: [46, -32], cust: 1 }
+        ],
+        activeWires: ['in-r0', 'h-r0', 'v-c0'],
+        outputs: {}
+      },
+      {
+        beat: 2,
+        narration: '第 2 拍（完美汇合！）：左下绿板 MAC(1,0) 同时接住楼上掉下来的【¥2 苹果账单】+ 刚进门的【2 根🍌】→ 2 + 2×3 = ¥8，直接从底部吐出 A 店顾客 1 总价 ¥8 ✓！',
+        cells: {
+          '00': { cust: 2, text: '0 + 3×2 = ¥6', x: 3, acc: 0, out: 6 },
+          '01': { cust: 1, text: '0 + 1×1 = ¥1', x: 1, acc: 0, out: 1 },
+          '10': { cust: 1, text: '2 + 2×3 = ¥8 ✓', x: 2, acc: 2, out: 8 }
+        },
+        packets: [
+          { kind: 'apple',  label: '🍎×3', from: [-105, -32], to: [-46, -32], cust: 2 },
+          { kind: 'banana', label: '🍌×2', from: [-105, 32], to: [-46, 32], cust: 1 },
+          { kind: 'acc',    label: 'ACC=¥6 ↓', from: [-46, -32], to: [-46, 32], cust: 2 },
+          { kind: 'acc',    label: 'ACC=¥1 ↓', from: [46, -32], to: [46, 32], cust: 1 },
+          { kind: 'banana', label: '🍌×2 →', from: [-46, 32], to: [46, 32], cust: 1 },
+          { kind: 'out',    label: 'A店客1 = ¥8 ✓', from: [-46, 32], to: [-46, 74], cust: 1 }
+        ],
+        activeWires: ['in-r0', 'in-r1', 'h-r0', 'h-r1', 'v-c0', 'v-c1', 'out-c0'],
+        outputs: { '00': 8 }
+      },
+      {
+        beat: 3,
+        narration: '第 3 拍（全速流水线爆发！）：3 块绿板同时亮灯！左下吐出【A店顾客2 = ¥9 ✓】，右下接住楼上 ¥1 + 2根🍌 吐出【B店顾客1 = ¥9 ✓】！',
+        cells: {
+          '01': { cust: 2, text: '0 + 3×1 = ¥3', x: 3, acc: 0, out: 3 },
+          '10': { cust: 2, text: '6 + 1×3 = ¥9 ✓', x: 1, acc: 6, out: 9 },
+          '11': { cust: 1, text: '1 + 2×4 = ¥9 ✓', x: 2, acc: 1, out: 9 }
+        },
+        packets: [
+          { kind: 'banana', label: '🍌×1', from: [-105, 32], to: [-46, 32], cust: 2 },
+          { kind: 'apple',  label: '🍎×3 →', from: [-46, -32], to: [46, -32], cust: 2 },
+          { kind: 'banana', label: '🍌×1 →', from: [-46, 32], to: [46, 32], cust: 2 },
+          { kind: 'acc',    label: 'ACC=¥3 ↓', from: [46, -32], to: [46, 32], cust: 2 },
+          { kind: 'out',    label: 'A店客2 = ¥9 ✓', from: [-46, 32], to: [-46, 74], cust: 2 },
+          { kind: 'out',    label: 'B店客1 = ¥9 ✓', from: [46, 32], to: [46, 74], cust: 1 }
+        ],
+        activeWires: ['in-r1', 'h-r0', 'h-r1', 'v-c1', 'out-c0', 'out-c1'],
+        outputs: { '00': 8, '10': 9, '01': 9 }
+      },
+      {
+        beat: 4,
+        narration: '第 4 拍（全部收官！）：右下绿板 MAC(1,1) 算完 3 + 1×4 = ¥7 ✓！4 拍时钟跑出完整矩阵 [[8,9],[9,7]]，与你之前跑的真实 Verilog 波形图 100% 一致！',
+        cells: {
+          '11': { cust: 2, text: '3 + 1×4 = ¥7 ✓', x: 1, acc: 3, out: 7 }
+        },
+        packets: [
+          { kind: 'out', label: 'B店客2 = ¥7 ✓', from: [46, 32], to: [46, 74], cust: 2 }
+        ],
+        activeWires: ['out-c1'],
+        outputs: { '00': 8, '10': 9, '01': 9, '11': 7 }
+      }
+    ];
+
+    let curBeat = 0;
+    let focusCust1 = false;
+    let autoTimer = null;
+    let beatAnimT = 0;
+
+    // 简易音效
+    let audioCtx = null;
+    function playTick(pitch = 520) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(pitch, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 1.45, audioCtx.currentTime + 0.08);
+        g.gain.setValueAtTime(0.11, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.13);
+      } catch (e) {}
+    }
+
+    // ==================== 2. Three.js 场景 ====================
+    const wrap = document.getElementById('canvas-wrap');
+    const labelsLayer = document.getElementById('labels-layer');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 1, 900);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    wrap.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.72));
+    const dl1 = new THREE.DirectionalLight(0xffffff, 1.15);
+    dl1.position.set(70, 140, 80); dl1.castShadow = true;
+    scene.add(dl1);
+    const dl2 = new THREE.DirectionalLight(0x60a5fa, 0.45);
+    dl2.position.set(-90, 50, -60);
+    scene.add(dl2);
+
+    // 底部暗色载板网格（象征把 4 块 PCB 焊在一张大底板上）
+    const basePlate = new THREE.Mesh(
+      new THREE.BoxGeometry(235, 1.5, 165),
+      new THREE.MeshStandardMaterial({ color: 0x0b1320, roughness: 0.75, metalness: 0.25 })
+    );
+    basePlate.position.set(0, -3.5, 6);
+    basePlate.receiveShadow = true;
+    scene.add(basePlate);
+
+    const gridHelper = new THREE.GridHelper(230, 23, 0x1e3a5f, 0x111d2e);
+    gridHelper.position.set(0, -2.7, 6);
+    scene.add(gridHelper);
+
+    // ==================== 3. 构建 4 块同款 Ch AGI 绿色 PCB 板 ====================
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0xdbe4ee, roughness: 0.24, metalness: 0.85 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.26, metalness: 0.82 });
+    const icMat = new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.45, metalness: 0.15 });
+
+    function makeMiniBoardTex(meta) {
+      const cv = document.createElement('canvas');
+      cv.width = 1024; cv.height = 658;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#0e6635';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.strokeStyle = 'rgba(134,239,172,0.22)';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(18, 18, cv.width - 36, cv.height - 36);
+
+      ctx.fillStyle = 'rgba(248,250,252,0.92)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 42px "Segoe UI", Consolas, monospace';
+      ctx.fillText(`Ch AGI · ${meta.title}`, 512, 62);
+
+      ctx.font = '700 32px Consolas, monospace';
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(`固定权重 W = ${meta.w}`, 512, 600);
+
+      ctx.fillStyle = 'rgba(248,250,252,0.85)';
+      ctx.font = '700 24px Consolas, monospace';
+      ctx.fillText('74HC08', 460, 220);
+      ctx.fillText('74HC86', 700, 220);
+      ctx.fillText('X→', 145, 330);
+      ctx.fillText('ACC↓', 512, 130);
+      ctx.fillText('P / SUM / CARRY', 885, 195);
+
+      const tex = new THREE.CanvasTexture(cv);
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    const boardInstances = {};
+    const BW = 66, BH = 42, BT = 1.6; // 等比例 70x45 缩小一丢丢留足板间排线空间
+
+    for (const meta of BOARDS_META) {
+      const g = new THREE.Group();
+      g.position.set(meta.gx, 0, meta.gz);
+
+      // 绿油圆角主体
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(BW, BT, BH),
+        [
+          new THREE.MeshStandardMaterial({ color: 0x3b6938 }),
+          new THREE.MeshStandardMaterial({ color: 0x3b6938 }),
+          new THREE.MeshStandardMaterial({ map: makeMiniBoardTex(meta), roughness: 0.36, metalness: 0.14 }),
+          new THREE.MeshStandardMaterial({ color: 0x0a4d28 }),
+          new THREE.MeshStandardMaterial({ color: 0x3b6938 }),
+          new THREE.MeshStandardMaterial({ color: 0x3b6938 })
+        ]
+      );
+      body.castShadow = true; body.receiveShadow = true;
+      g.add(body);
+
+      // 左侧 Type-C 接口（象征供电）
+      const usb = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.8, 8.2), metalMat);
+      usb.position.set(-BW / 2 + 2.8, BT / 2 + 1.4, 0);
+      g.add(usb);
+
+      // 中间两颗黑芯片 (U1 与门, U2 异或门)
+      for (const cx of [-4, 14]) {
+        const ic = new THREE.Mesh(new THREE.BoxGeometry(9.5, 1.8, 4.8), icMat);
+        ic.position.set(cx, BT / 2 + 0.9, 1);
+        ic.castShadow = true;
+        g.add(ic);
+        for (let i = -3; i <= 3; i++) {
+          for (const side of [-1, 1]) {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.3, 1.3), goldMat);
+            leg.position.set(cx + i * 1.25, BT / 2 + 0.2, 1 + side * 2.8);
+            g.add(leg);
+          }
+        }
+      }
+
+      // 左侧 3 颗拨动开关位（象征输入端）
+      for (const sz of [-9, 0, 9]) {
+        const sw = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.6, 3.4), metalMat);
+        sw.position.set(-18, BT / 2 + 1.3, sz);
+        g.add(sw);
+      }
+
+      // 内部高亮铜箔走线（当该板子被激活算乘加时亮起！）
+      const innerTraceMat = new THREE.MeshStandardMaterial({
+        color: 0x1e7e48, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.3, metalness: 0.45
+      });
+      const t1 = new THREE.Mesh(new THREE.BoxGeometry(46, 0.15, 0.9), innerTraceMat);
+      t1.position.set(0, BT / 2 + 0.12, 1);
+      g.add(t1);
+      const t2 = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.15, 30), innerTraceMat);
+      t2.position.set(5, BT / 2 + 0.12, 2);
+      g.add(t2);
+
+      // 右侧 3 颗彩色 LED（蓝 P / 绿 SUM / 黄 CARRY）+ 发光点光源
+      const ledMats = [];
+      const ledColors = [0x38bdf8, 0x22c55e, 0xfacc15];
+      [-8, 0, 8].forEach((lz, idx) => {
+        const lm = new THREE.MeshStandardMaterial({
+          color: ledColors[idx], emissive: ledColors[idx], emissiveIntensity: 0.08, roughness: 0.2
+        });
+        const lmesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.1, 1.6), lm);
+        lmesh.position.set(24, BT / 2 + 0.6, lz);
+        g.add(lmesh);
+        ledMats.push(lm);
+      });
+
+      const boardGlow = new THREE.PointLight(0x38bdf8, 0, 48, 1.6);
+      boardGlow.position.set(5, 10, 0);
+      g.add(boardGlow);
+
+      // 选中边框光环
+      const frameMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.0 });
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(BW + 2.2, 0.4, BH + 2.2), frameMat);
+      frame.position.y = -0.6;
+      g.add(frame);
+
+      scene.add(g);
+
+      // 创建对应的 HTML 悬浮算式牌
+      const tagEl = document.createElement('div');
+      tagEl.className = 'pcb-tag';
+      tagEl.innerHTML = `<div class="t-head">${meta.title} <span class="t-w">W=${meta.w}</span></div><div class="t-calc idle">待命</div>`;
+      labelsLayer.appendChild(tagEl);
+
+      boardInstances[meta.id] = { meta, group: g, innerTraceMat, ledMats, boardGlow, frameMat, tagEl };
+    }
+
+    // ==================== 4. 板间真实 3D 跳线/排线（横传 X，竖传 ACC！） ====================
+    const wireMeshes = {}; // id -> { mat, baseColor, activeColor }
+    function addInterBoardWire(id, x1, z1, x2, z2, baseColor, activeColor) {
+      const dx = x2 - x1, dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      const mat = new THREE.MeshStandardMaterial({
+        color: baseColor, emissive: 0x000000, emissiveIntensity: 0,
+        roughness: 0.3, metalness: 0.6
+      });
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, len, 12), mat);
+      tube.position.set((x1 + x2) / 2, 0.6, (z1 + z2) / 2);
+      tube.rotation.z = Math.PI / 2;
+      tube.rotation.y = -Math.atan2(dz, dx);
+      scene.add(tube);
+
+      // 方向箭头锥
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(2.1, 4.8, 10), mat);
+      cone.position.set(x1 + dx * 0.55, 0.8, z1 + dz * 0.55);
+      cone.rotation.z = -Math.PI / 2;
+      cone.rotation.y = -Math.atan2(dz, dx);
+      scene.add(cone);
+
+      wireMeshes[id] = { mat, baseColor, activeColor };
+    }
+
+    // 横向输入通道（水果数 X 从左向右流动）
+    addInterBoardWire('in-r0', -105, -32, -79, -32, 0x881337, 0xfb7185); // 🍎 进左上
+    addInterBoardWire('h-r0',   -13, -32,  13, -32, 0x881337, 0xfb7185); // 🍎 左上 -> 右上
+    addInterBoardWire('in-r1', -105,  32, -79,  32, 0x713f12, 0xfacc15); // 🍌 进左下
+    addInterBoardWire('h-r1',   -13,  32,  13,  32, 0x713f12, 0xfacc15); // 🍌 左下 -> 右下
+
+    // 纵向累加通道（账单 ACC 从上往下流动！）
+    addInterBoardWire('v-c0',   -46, -11, -46,  11, 0x0c4a6e, 0x38bdf8); // A店苹果小计 ↓ 进左下
+    addInterBoardWire('v-c1',    46, -11,  46,  11, 0x0c4a6e, 0x38bdf8); // B店苹果小计 ↓ 进右下
+    addInterBoardWire('out-c0', -46,  53, -46,  74, 0x14532d, 0x4ade80); // A店总价出口 ↓
+    addInterBoardWire('out-c1',  46,  53,  46,  74, 0x14532d, 0x4ade80); // B店总价出口 ↓
+
+    // 固定入口/出口静态路标
+    const staticPorts = [
+      { pos: new THREE.Vector3(-108, 4, -32), text: '🍎 第1路输入 →' },
+      { pos: new THREE.Vector3(-108, 4,  32), text: '🍌 第2路(晚1拍) →' },
+      { pos: new THREE.Vector3( -46, 4,  78), text: '↓ A店总价出口' },
+      { pos: new THREE.Vector3(  46, 4,  78), text: '↓ B店总价出口' }
+    ].map(p => {
+      const el = document.createElement('div');
+      el.className = 'flow-badge port';
+      el.textContent = p.text;
+      labelsLayer.appendChild(el);
+      return { pos: p.pos, el };
+    });
+
+    // 动态飞行的 3D 数据光球 + HTML 标签
+    let activePacketObjs = [];
+    function clearPackets() {
+      for (const p of activePacketObjs) {
+        scene.remove(p.mesh);
+        p.el.remove();
+      }
+      activePacketObjs = [];
+    }
+
+    // ==================== 5. 渲染当前拍状态 ====================
+    function applyBeat(beatIdx) {
+      curBeat = beatIdx;
+      beatAnimT = 0;
+      const b = BEATS[beatIdx];
+
+      document.getElementById('narration').textContent = b.narration;
+      const btnStep = document.getElementById('btn-step');
+      btnStep.textContent = curBeat < 4 ? `⏱️ 敲下一拍时钟（第 ${curBeat + 1} / 4 拍）` : '🔄 再来一遍（重置到第 0 拍）';
+
+      // 更新顶部矩阵结果格
+      ['00', '01', '10', '11'].forEach(k => {
+        const el = document.getElementById('y-' + k);
+        if (b.outputs[k] !== undefined) {
+          el.textContent = b.outputs[k];
+          el.className = 'mat-cell done';
+        } else {
+          el.textContent = '?';
+          el.className = 'mat-cell';
+        }
+      });
+
+      // 更新 4 块绿板激活状态与算式牌
+      for (const [id, inst] of Object.entries(boardInstances)) {
+        const cell = b.cells[id];
+        const showActive = cell && (!focusCust1 || cell.cust === 1);
+        const dimOther = focusCust1 && (!cell || cell.cust !== 1);
+
+        inst.tagEl.className = 'pcb-tag' + (showActive ? ' active' : '') + (dimOther ? ' dim' : '');
+        const calcEl = inst.tagEl.querySelector('.t-calc');
+        if (showActive) {
+          calcEl.textContent = cell.text;
+          calcEl.className = 't-calc';
+        } else if (cell && focusCust1) {
+          calcEl.textContent = '(顾客 2 算中…)';
+          calcEl.className = 't-calc idle';
+        } else {
+          calcEl.textContent = '空闲待命';
+          calcEl.className = 't-calc idle';
+        }
+
+        inst.innerTraceMat.color.setHex(showActive ? 0x38bdf8 : 0x1e7e48);
+        inst.innerTraceMat.emissive.setHex(showActive ? 0x0ea5e9 : 0x000000);
+        inst.innerTraceMat.emissiveIntensity = showActive ? 0.9 : 0;
+        inst.ledMats.forEach(m => m.emissiveIntensity = showActive ? 3.0 : 0.06);
+        inst.boardGlow.intensity = showActive ? 2.4 : 0;
+        inst.frameMat.opacity = showActive ? 0.55 : 0;
+      }
+
+      // 更新板间铜线高亮
+      const activeSet = new Set(b.activeWires);
+      for (const [wid, wobj] of Object.entries(wireMeshes)) {
+        const on = activeSet.has(wid);
+        wobj.mat.color.setHex(on ? wobj.activeColor : wobj.baseColor);
+        wobj.mat.emissive.setHex(on ? wobj.activeColor : 0x000000);
+        wobj.mat.emissiveIntensity = on ? 0.75 : 0;
+      }
+
+      // 重建本拍飞行的 3D 数据光球
+      clearPackets();
+      const colorMap = { apple: 0xfb7185, banana: 0xfde047, acc: 0x38bdf8, out: 0x4ade80 };
+      for (const pk of b.packets) {
+        if (focusCust1 && pk.cust !== 1) continue;
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(2.6, 16, 16),
+          new THREE.MeshBasicMaterial({ color: colorMap[pk.kind] || 0x38bdf8 })
+        );
+        mesh.position.set(pk.from[0], 3.2, pk.from[1]);
+        scene.add(mesh);
+
+        const el = document.createElement('div');
+        el.className = 'flow-badge ' + pk.kind;
+        el.textContent = pk.label;
+        labelsLayer.appendChild(el);
+
+        activePacketObjs.push({
+          mesh, el,
+          from: new THREE.Vector3(pk.from[0], 3.2, pk.from[1]),
+          to: new THREE.Vector3(pk.to[0], 3.2, pk.to[1])
+        });
+      }
+    }
+
+    // ==================== 6. 交互与相机 ====================
+    const camTarget = { theta: 0.14, phi: 0.72, radius: 225 };
+    const camCur = { theta: 0.14, phi: 0.72, radius: 225 };
+    let dragging = false, lx = 0, ly = 0;
+
+    wrap.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      camTarget.theta -= (e.clientX - lx) * 0.0065;
+      camTarget.phi = Math.max(0.1, Math.min(Math.PI / 2 - 0.08, camTarget.phi - (e.clientY - ly) * 0.0065));
+      lx = e.clientX; ly = e.clientY;
+    });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    wrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      camTarget.radius = Math.max(115, Math.min(340, camTarget.radius + e.deltaY * 0.12));
+    }, { passive: false });
+
+    function stopAuto() {
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+      document.getElementById('btn-auto').classList.remove('active');
+      document.getElementById('btn-auto').textContent = '▶️ 自动演示';
+    }
+
+    document.getElementById('btn-step').onclick = () => {
+      stopAuto();
+      const next = curBeat < 4 ? curBeat + 1 : 0;
+      playTick(440 + next * 95);
+      applyBeat(next);
+    };
+    document.getElementById('btn-reset').onclick = () => { stopAuto(); playTick(360); applyBeat(0); };
+    document.getElementById('btn-auto').onclick = () => {
+      if (autoTimer) { stopAuto(); return; }
+      document.getElementById('btn-auto').classList.add('active');
+      document.getElementById('btn-auto').textContent = '⏸️ 暂停演示';
+      if (curBeat === 4) applyBeat(0);
+      const tick = () => {
+        const next = curBeat < 4 ? curBeat + 1 : 1;
+        playTick(440 + next * 95);
+        applyBeat(next);
+      };
+      tick();
+      autoTimer = setInterval(tick, 2400);
+    };
+    document.getElementById('btn-focus-c1').onclick = (e) => {
+      focusCust1 = !focusCust1;
+      e.currentTarget.classList.toggle('active', focusCust1);
+      applyBeat(curBeat);
+    };
+    document.getElementById('btn-cam-3d').onclick = () => { camTarget.theta = 0.14; camTarget.phi = 0.72; camTarget.radius = 225; };
+    document.getElementById('btn-cam-top').onclick = () => { camTarget.theta = 0.0; camTarget.phi = 0.12; camTarget.radius = 220; };
+    document.getElementById('btn-cam-low').onclick = () => { camTarget.theta = 0.42; camTarget.phi = 1.16; camTarget.radius = 195; };
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // 3D -> 2D 屏幕坐标投影辅助
+    const tmpVec = new THREE.Vector3();
+    function projectToScreen(vec3, el) {
+      tmpVec.copy(vec3).project(camera);
+      if (tmpVec.z > 1) { el.style.display = 'none'; return; }
+      el.style.display = '';
+      el.style.left = ((tmpVec.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+      el.style.top = ((-tmpVec.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+    }
+
+    // ==================== 7. 主循环 ====================
+    applyBeat(0);
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      camCur.theta += (camTarget.theta - camCur.theta) * 0.12;
+      camCur.phi += (camTarget.phi - camCur.phi) * 0.12;
+      camCur.radius += (camTarget.radius - camCur.radius) * 0.12;
+      const sinP = Math.sin(camCur.phi);
+      camera.position.set(
+        camCur.radius * sinP * Math.sin(camCur.theta),
+        camCur.radius * Math.cos(camCur.phi),
+        camCur.radius * sinP * Math.cos(camCur.theta) + 4
+      );
+      camera.lookAt(0, 0, 4);
+
+      // 脉冲光球飞行（循环往复演示流动方向，一目了然！）
+      beatAnimT = (beatAnimT + dt * 0.62) % 1;
+      const easeT = beatAnimT < 0.85 ? (beatAnimT / 0.85) : 1.0;
+
+      for (const inst of Object.values(boardInstances)) {
+        projectToScreen(new THREE.Vector3(inst.meta.gx, 8.5, inst.meta.gz - 14), inst.tagEl);
+      }
+      for (const sp of staticPorts) {
+        projectToScreen(sp.pos, sp.el);
+      }
+      for (const pk of activePacketObjs) {
+        pk.mesh.position.lerpVectors(pk.from, pk.to, easeT);
+        pk.mesh.position.y = 3.2 + Math.sin(easeT * Math.PI) * 3.8;
+        projectToScreen(new THREE.Vector3(pk.mesh.position.x, pk.mesh.position.y + 4.5, pk.mesh.position.z), pk.el);
+      }
+
+      renderer.render(scene, camera);
+    }
+    animate();
+  })();
+  </script>
+</body>
+</html>

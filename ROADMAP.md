@@ -32,18 +32,17 @@
 ## 第二幕：吃透 AI 内核 + 全栈工程与真实应用
 
 ### A 线：AI 模型内核拆解（并与芯片 v1.0 联动实测）
-- [ ] 感知机与多层神经网络（前向推理 + 反向传播直觉）
-- [ ] 现代大模型核心：**Transformer（Self-Attention、KV Cache、量化）**
-- [ ] 把迷你模型喂进自己的芯片 v1.0，定位真实算力/显存瓶颈
+- [x] 感知机与梯度下降直觉 + 现代大模型核心：**Transformer（Self-Attention、KV Cache、量化）** — `act2_ai_and_fullstack/01_ai_internals/index.html`
+- [x] 真机实测本地 INT4 量化大模型（Ollama + Qwen2.5-3B Q4_K_M 在 RTX 5060 8GB 显存 92 字/秒实跑 + 显存遥测）
 
-### B 线：顶级大模型深度驾驭（Gemini / GPT 等）
-- [ ] 模型能力边界与选型策略、结构化 Prompt 工程
-- [ ] API 调用、函数/工具调用（Tool Use）、多智能体协作工作流
+### B 线：顶级大模型深度驾驭（Gemini / GPT / 本地 Ollama）
+- [x] 结构化 Prompt 工程（精准答疑防幻觉引用、一键出模拟题、考前浓缩提纲）+ 流式 SSE 推理
+- [ ] 函数/工具调用（Tool Use）、多智能体协作与 FDE 自动化评测（Eval）
 
 ### C 线：现代工程与云端部署（GitHub + 网络 + 服务器）
-- [ ] **Git & GitHub 实战**：分支、提交规范、开源协作与个人作品集
-- [ ] **网络与服务器基础**：HTTP/API、DNS、Linux 基础、云端部署上线
-- [ ] **真实 AI 应用交付**：做出 1~2 个部署在公网、能发链接给别人用的 AI 应用（工作流 / RAG / Agent）
+- [x] **Git & GitHub 实战**：已推送开源仓库 `https://github.com/happy-zhixin/ch-agi` 并上线公网 GitHub Pages `https://happy-zhixin.github.io/ch-agi/`
+- [x] **真实全栈 AI 应用（第 1 个）**：`act2_ai_and_fullstack/02_real_ai_tutor/`（FastAPI + PyPDF + BM25 RAG + 实时 GPU 遥测 + 双引擎 Ollama/云端兼容 API）
+- [ ] **Linux 云服务器部署上线**：将 FastAPI 后端推上公网云服务器（带域名 / HTTPS / 反向代理）
 
 ---
 

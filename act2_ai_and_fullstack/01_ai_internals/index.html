@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ch AGI · 第二幕第 1 关：AI 大模型内核实验室</title>
+  <style>
+    :root {
+      --bg: #080d16;
+      --card: #0f172a;
+      --card2: #152036;
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --green: #22c55e;
+      --gold: #facc15;
+      --pink: #f472b6;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 50% 0%, #16233a 0%, var(--bg) 65%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      min-height: 100vh;
+      padding: 20px 16px 40px;
+    }
+    .container { max-width: 980px; margin: 0 auto; }
+
+    /* 顶部栏 */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+    }
+    .brand h1 { font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18); color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+    .brand p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    /* 3 步切换条 */
+    .step-tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      margin-bottom: 18px;
+    }
+    .step-tab {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 14px; cursor: pointer;
+      text-align: left; color: var(--text); transition: all 0.18s;
+    }
+    .step-tab:hover { border-color: rgba(56, 189, 248, 0.5); }
+    .step-tab.active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--cyan);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+    }
+    .step-tab .st-num { font-size: 11px; font-weight: 700; color: var(--cyan); }
+    .step-tab .st-title { font-size: 14.5px; font-weight: 800; margin-top: 2px; }
+    .step-tab .st-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+    /* 主卡片 */
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.4);
+      display: none;
+    }
+    .panel.active { display: block; }
+
+    .lead-box {
+      background: rgba(56, 189, 248, 0.09);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px; padding: 10px 14px;
+      font-size: 13.5px; line-height: 1.6; color: #e2e8f0;
+      margin-bottom: 18px;
+    }
+    .lead-box strong { color: #fef08a; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; align-items: stretch; }
+    @media (max-width: 780px) { .grid-2, .step-tabs { grid-template-columns: 1fr; } }
+
+    .subcard {
+      background: var(--card2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 16px;
+    }
+    .subcard h3 { font-size: 13.5px; font-weight: 700; color: #cbd5e1; margin-bottom: 10px; }
+
+    button {
+      appearance: none; border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.85); color: var(--text);
+      padding: 8px 14px; border-radius: 10px;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.15s;
+    }
+    button:hover { background: rgba(51, 65, 85, 0.95); border-color: rgba(148,163,184,0.5); }
+    button.primary {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      border-color: #38bdf8; color: #fff;
+    }
+    button.warn {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border-color: #fbbf24; color: #fff;
+    }
+    button.active {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: var(--green); color: #bbf7d0;
+    }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+
+    /* Step 1: 梯度下降画布 */
+    #gd-canvas {
+      width: 100%; height: 270px; display: block;
+      background: #080f1d; border-radius: 10px; border: 1px solid rgba(148,163,184,0.16);
+    }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+    .stat {
+      background: rgba(8, 15, 29, 0.85); border: 1px solid rgba(148,163,184,0.16);
+      border-radius: 9px; padding: 9px 11px;
+    }
+    .stat .k { font-size: 11px; color: var(--muted); }
+    .stat .v {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 17px; font-weight: 800; margin-top: 2px;
+    }
+    .slider-row { margin-top: 12px; }
+    .slider-row label { display: flex; justify-content: space-between; font-size: 12.5px; color: #cbd5e1; margin-bottom: 4px; }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+
+    /* Step 2: Self-Attention */
+    .sentence-wrap {
+      position: relative; background: #080f1d;
+      border: 1px solid rgba(148,163,184,0.18); border-radius: 12px;
+      padding: 20px 14px 18px; margin-bottom: 14px;
+    }
+    #attn-svg { width: 100%; height: 115px; display: block; }
+    .tokens-row {
+      display: flex; justify-content: space-around; gap: 6px; flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .tok-btn {
+      min-width: 68px; justify-content: center;
+      padding: 9px 12px; border-radius: 10px; font-size: 15px; font-weight: 800;
+      background: rgba(30, 41, 59, 0.85); border: 1.5px solid rgba(148,163,184,0.3);
+      flex-direction: column; gap: 2px;
+    }
+    .tok-btn .pct { font-size: 11px; font-family: ui-monospace, Consolas, monospace; color: var(--muted); font-weight: 700; }
+    .tok-btn.selected {
+      background: rgba(250, 204, 21, 0.22); border-color: var(--gold); color: #fef08a;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.35);
+    }
+    .tok-btn.target-hi {
+      background: rgba(56, 189, 248, 0.24); border-color: var(--cyan); color: #bae6fd;
+    }
+    .attn-bars { display: flex; flex-direction: column; gap: 7px; }
+    .abar { display: grid; grid-template-columns: 64px 1fr 48px; gap: 8px; align-items: center; font-size: 12.5px; }
+    .abar-track { height: 14px; background: rgba(15,23,42,0.9); border-radius: 999px; overflow: hidden; border: 1px solid rgba(148,163,184,0.18); }
+    .abar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0ea5e9, #38bdf8); transition: width 0.28s ease; }
+
+    /* Step 3: KV Cache + 量化 */
+    .tok-stream {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      background: #080f1d; border: 1px solid rgba(148,163,184,0.18);
+      border-radius: 10px; padding: 12px; min-height: 54px; align-items: center;
+      margin-bottom: 14px;
+    }
+    .gen-chip {
+      padding: 4px 10px; border-radius: 8px; font-size: 14px; font-weight: 700;
+      background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe; animation: pop 0.18s ease;
+    }
+    .gen-chip.latest { background: rgba(250, 204, 21, 0.24); border-color: var(--gold); color: #fef08a; }
+    @keyframes pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    .bar-meter { height: 18px; background: #080f1d; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 6px 0 10px; }
+    .bar-meter-fill { height: 100%; transition: width 0.25s ease; }
+    .takeaway {
+      margin-top: 14px; padding: 11px 14px; border-radius: 10px;
+      background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.35);
+      font-size: 13px; color: #dcfce7; line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>🧠 AI 大模型内核实验室 <span class="badge">第二幕 · 第 1 关</span></h1>
+        <p>把你第一幕造出来的 MAC 芯片和内存墙，直接长成真正的 ChatGPT / Gemini 核心原理</p>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <a href="../../act1_chip_sim/06_jlcpcb_hardware_board/systolic_3d.html" style="text-decoration:none;"><button>← 回看第一幕 3D 脉动阵列</button></a>
+      </div>
+    </header>
+
+    <nav class="step-tabs">
+      <button class="step-tab active" data-step="1">
+        <div class="st-num">STEP 1 · AI 怎么“学会”东西</div>
+        <div class="st-title">梯度下降：蒙眼下山调权重</div>
+        <div class="st-sub">亲手看 AI 如何自动调准第一幕的“盐”(W)</div>
+      </button>
+      <button class="step-tab" data-step="2">
+        <div class="st-num">STEP 2 · 为什么听懂上下文</div>
+        <div class="st-title">Self-Attention 自注意力</div>
+        <div class="st-sub">点词看 Q×K 矩阵乘法如何抓出“它=苹果”</div>
+      </button>
+      <button class="step-tab" data-step="3">
+        <div class="st-num">STEP 3 · 撞上第一幕内存墙</div>
+        <div class="st-title">KV Cache 与精度量化</div>
+        <div class="st-sub">亲测聊长了为何爆显存，INT4 为何秒提速</div>
+      </button>
+    </nav>
+
+    <!-- ==================== STEP 1: 梯度下降 ==================== -->
+    <section class="panel active" id="step-1">
+      <div class="lead-box">
+        <strong>一句话秒懂训练（Training）：</strong>第一幕里我们提前知道了苹果单价权重 <code>W = 2</code>。但刚出生的 AI 一无所知，只能先瞎猜一个 <code>W</code>！已知真实账单：<strong>买 3 个苹果花了 ¥6</strong>。AI 只要盯着脚下的「误差山谷坡度（梯度）」，一步步往低处滚，就能自己把 <code>W</code> 调成精准的 <code>2.00</code>！
+      </div>
+
+      <div class="grid-2">
+        <div class="subcard">
+          <h3>⛰️ 误差山谷曲线：Loss = (3 × W − 6)²</h3>
+          <canvas id="gd-canvas" width="520" height="270"></canvas>
+          <div class="btn-row">
+            <button id="btn-gd-step" class="primary">⛰️ 让 AI 自动下山 1 步</button>
+            <button id="btn-gd-auto">▶️ 自动滚到谷底</button>
+            <button id="btn-gd-reset">🔄 重置瞎猜 W=5.0</button>
+          </div>
+        </div>
+
+        <div class="subcard">
+          <h3>🎛️ 实时权重与学习率（步子大小）</h3>
+          <div class="stat-grid">
+            <div class="stat">
+              <div class="k">当前猜的权重 W（盐）</div>
+              <div class="v" id="gd-w" style="color:#38bdf8;">5.00</div>
+            </div>
+            <div class="stat">
+              <div class="k">AI 预测价 (3 × W)</div>
+              <div class="v" id="gd-pred" style="color:#fde047;">¥15.00</div>
+            </div>
+            <div class="stat">
+              <div class="k">当前误差 Loss（越低越好）</div>
+              <div class="v" id="gd-loss" style="color:#f87171;">81.00</div>
+            </div>
+            <div class="stat">
+              <div class="k">脚下坡度（梯度）</div>
+              <div class="v" id="gd-grad" style="color:#c084fc;">+54.0</div>
+            </div>
+          </div>
+
+          <div class="slider-row">
+            <label><span>手动拖动权重 W 试手感</span><strong id="gd-w-lbl">5.00</strong></label>
+            <input type="range" id="slider-w" min="-1" max="5.5" step="0.05" value="5.0" />
+          </div>
+
+          <div class="slider-row">
+            <label><span>学习率 LR（每一步迈多大）</span><strong id="gd-lr-lbl">0.03（稳健）</strong></label>
+            <input type="range" id="slider-lr" min="0.005" max="0.125" step="0.005" value="0.03" />
+          </div>
+
+          <div class="takeaway" id="gd-msg">
+            💡 <strong>试试看：</strong>先点几下「自动下山 1 步」看小球稳稳滚到 <code>W = 2.00</code>；再把<strong>学习率拉到最右 (0.12)</strong> 重置试一次，你会亲眼看到“步子迈太大一脚踩飞（训练爆炸）”！
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: SELF-ATTENTION ==================== -->
+    <section class="panel" id="step-2">
+      <div class="lead-box">
+        <strong>一句话秒懂 Transformer 自注意力：</strong>为什么大模型能听懂“<strong>它</strong>”指代谁？因为每个词都自带 3 张数字卡片：<strong>Q（我要找谁）</strong>、<strong>K（我是谁）</strong>、<strong>V（我的含义）</strong>。算注意力分数就是把 <code>Q × K</code> 丢进你第一幕学的 <strong>MAC 矩阵乘法</strong>，匹配度越高的词连线越粗！
+      </div>
+
+      <div class="btn-row" style="margin-top:0; margin-bottom:12px;">
+        <button id="btn-sent-0" class="active">🍎 例句 1：苹果太甜了，我把【它】吃掉了</button>
+        <button id="btn-sent-1">🔌 例句 2：我把芯片焊好后，【它】亮起了蓝灯</button>
+      </div>
+
+      <div class="sentence-wrap">
+        <svg id="attn-svg" viewBox="0 0 800 115" preserveAspectRatio="none"></svg>
+        <div class="tokens-row" id="tokens-row"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="subcard">
+          <h3>📊 选中词「<span id="attn-cur-word" style="color:#fde047;">它</span>」的注意力分配（Softmax 后总和 100%）</h3>
+          <div class="attn-bars" id="attn-bars"></div>
+        </div>
+
+        <div class="subcard">
+          <h3>🔗 怎么连回你第一幕造的 MAC 芯片？</h3>
+          <div style="font-size:13px; line-height:1.75; color:#cbd5e1;" id="attn-explain"></div>
+          <div class="takeaway" style="margin-top:12px;">
+            ⚡ <strong>底层真相：</strong>ChatGPT 读完你发的一大段话，芯片底层并没有什么魔法——全都是把成百上千个词的 <code>Q</code> 矩阵和 <code>K</code> 矩阵，送进几万个你第一幕学的 <strong>MAC 脉动阵列</strong> 狂算乘累加！
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: KV CACHE & QUANTIZATION ==================== -->
+    <section class="panel" id="step-3">
+      <div class="lead-box">
+        <strong>终极闭环（直接撞上第一幕 DRAM 内存墙！）：</strong>大模型是一个字一个字往外吐的。为了不把前面聊过的话反复重算，工程师发明了 <strong>KV Cache（缓存历史记忆）</strong>——省了 80% 算力，但每吐一个字都要把整块 KV Cache 从显存（DRAM）搬进芯片！所以聊得越长，<strong>内存墙越厚</strong>，必须靠 <strong>量化（FP16 → INT4）</strong> 把数字压小提速！
+      </div>
+
+      <div class="subcard" style="margin-bottom:14px;">
+        <h3>💬 模拟大模型逐字吐 Token（点击“吐下一个字”，看算力和显存怎么飙升）</h3>
+        <div class="tok-stream" id="kv-stream"></div>
+        <div class="btn-row">
+          <button id="btn-kv-next" class="warn">✨ 吐下一个字 (+1 Token)</button>
+          <button id="btn-kv-burst" class="primary">🚀 一口气吐 16 个字（看长对话暴涨）</button>
+          <button id="btn-kv-reset">🔄 清空对话</button>
+          <span style="margin-left:auto; display:flex; gap:6px; align-items:center;">
+            <span style="font-size:12px; color:#94a3b8;">精度量化：</span>
+            <button class="q-btn active" data-q="16">FP16 (16位)</button>
+            <button class="q-btn" data-q="8">INT8 (省一半)</button>
+            <button class="q-btn" data-q="4">INT4 (省75%)</button>
+          </span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="subcard">
+          <h3>❌ 不开 KV Cache vs ✅ 开启 KV Cache（MAC 计算次数对比）</h3>
+          <div style="font-size:12.5px; color:#fca5a5;">❌ 无缓存（每次重算全部历史）：<strong id="kv-no-ops">0</strong> 次 MAC</div>
+          <div class="bar-meter"><div class="bar-meter-fill" id="bar-no-ops" style="width:0%; background:#ef4444;"></div></div>
+
+          <div style="font-size:12.5px; color:#86efac;">✅ 开启 KV Cache（只算新字 + 查缓存）：<strong id="kv-yes-ops">0</strong> 次 MAC</div>
+          <div class="bar-meter"><div class="bar-meter-fill" id="bar-yes-ops" style="width:0%; background:#22c55e;"></div></div>
+
+          <div style="font-size:12.5px; color:#cbd5e1; margin-top:8px;">
+            节省算力：<strong id="kv-saved" style="color:#fde047;">0%</strong>（对话越长省得越夸张！）
+          </div>
+        </div>
+
+        <div class="subcard">
+          <h3>🧱 显存占用与第一幕「DRAM 内存墙」实测</h3>
+          <div style="font-size:12.5px; color:#7dd3fc;">
+            当前精度：<strong id="kv-prec-lbl">FP16 (每参数 2 字节)</strong> · 累计 KV Cache 体积：<strong id="kv-mem">0 MB</strong>
+          </div>
+          <div class="bar-meter"><div class="bar-meter-fill" id="bar-mem" style="width:0%; background:linear-gradient(90deg,#0ea5e9,#a855f7);"></div></div>
+
+          <div class="stat-grid">
+            <div class="stat">
+              <div class="k">已生成长度</div>
+              <div class="v" id="kv-len" style="color:#f8fafc;">0 字</div>
+            </div>
+            <div class="stat">
+              <div class="k">预估吐字速度（受限于 DRAM 带宽）</div>
+              <div class="v" id="kv-tps" style="color:#4ade80;">120 字/秒</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="takeaway" id="kv-takeaway">
+        🔗 <strong>两幕大贯通：</strong>现在你彻底明白为什么买显卡要看<strong>「显存大小 + 显存带宽」</strong>，也明白为什么开源大模型总写着 <code>Llama-3-8B-INT4</code>——把 16 位小数压成 4 位整数，就能在普通电脑上绕过第一幕的「DRAM 内存墙」流畅跑大模型！
+      </div>
+    </section>
+  </div>
+
+  <script>
+  (function() {
+    // ==================== Tab 切换 ====================
+    const tabs = document.querySelectorAll('.step-tab');
+    const panels = document.querySelectorAll('.panel');
+    tabs.forEach(tab => {
+      tab.onclick = () => {
+        const s = tab.dataset.step;
+        tabs.forEach(t => t.classList.toggle('active', t === tab));
+        panels.forEach(p => p.classList.toggle('active', p.id === 'step-' + s));
+        if (s === '1') drawGD();
+        if (s === '2') renderAttention();
+      };
+    });
+
+    // ==================== STEP 1: 梯度下降 ====================
+    const gdCanvas = document.getElementById('gd-canvas');
+    const gdCtx = gdCanvas.getContext('2d');
+    let gdW = 5.0;
+    let gdLr = 0.03;
+    let gdTrail = [5.0];
+    let gdTimer = null;
+
+    function lossOf(w) { const e = 3 * w - 6; return e * e; }
+    function gradOf(w) { return 2 * (3 * w - 6) * 3; } // d/dw (3w-6)^2 = 18(w-2)
+
+    function drawGD() {
+      const ctx = gdCtx, W = gdCanvas.width, H = gdCanvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const minW = -1.2, maxW = 5.6, maxL = 115;
+      const px = (w) => 42 + ((w - minW) / (maxW - minW)) * (W - 64);
+      const py = (l) => H - 34 - (Math.min(l, maxL) / maxL) * (H - 56);
+
+      // 网格与坐标轴
+      ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 5; g++) {
+        const x = px(g);
+        ctx.beginPath(); ctx.moveTo(x, 18); ctx.lineTo(x, H - 34); ctx.stroke();
+        ctx.fillStyle = '#94a3b8'; ctx.font = '11px Consolas, monospace'; ctx.textAlign = 'center';
+        ctx.fillText('W=' + g, x, H - 14);
+      }
+
+      // 谷底标准答案虚线 W=2
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(34,197,94,0.65)';
+      ctx.beginPath(); ctx.moveTo(px(2), 18); ctx.lineTo(px(2), H - 34); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#4ade80'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🎯 完美谷底 W=2 (误差=0)', px(2), 14);
+
+      // 误差山谷抛物线
+      ctx.beginPath();
+      for (let w = minW; w <= maxW; w += 0.05) {
+        const x = px(w), y = py(lossOf(w));
+        if (w === minW) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // 历史滚动轨迹点
+      gdTrail.forEach((tw, i) => {
+        ctx.beginPath();
+        ctx.arc(px(tw), py(lossOf(tw)), i === gdTrail.length - 1 ? 8 : 4, 0, Math.PI * 2);
+        ctx.fillStyle = i === gdTrail.length - 1 ? '#facc15' : 'rgba(250,204,21,0.45)';
+        ctx.fill();
+      });
+
+      // 当前切线箭头（显示下山方向）
+      const cx = px(gdW), cy = py(lossOf(gdW));
+      const g = gradOf(gdW);
+      if (Math.abs(g) > 0.2) {
+        const dir = g > 0 ? -1 : 1;
+        ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(cx, cy - 14); ctx.lineTo(cx + dir * 28, cy - 14); ctx.stroke();
+        ctx.fillStyle = '#f472b6'; ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(dir < 0 ? '← 往左滚' : '往右滚 →', cx + dir * 24, cy - 22);
+      }
+
+      // 更新右侧数值
+      const L = lossOf(gdW);
+      document.getElementById('gd-w').textContent = gdW.toFixed(2);
+      document.getElementById('gd-pred').textContent = '¥' + (3 * gdW).toFixed(2);
+      document.getElementById('gd-loss').textContent = L.toFixed(2);
+      document.getElementById('gd-loss').style.color = L < 0.05 ? '#4ade80' : '#f87171';
+      document.getElementById('gd-grad').textContent = (g >= 0 ? '+' : '') + g.toFixed(1);
+      document.getElementById('slider-w').value = Math.max(-1, Math.min(5.5, gdW));
+      document.getElementById('gd-w-lbl').textContent = gdW.toFixed(2);
+    }
+
+    function stepGD() {
+      const g = gradOf(gdW);
+      gdW = gdW - gdLr * g;
+      if (Math.abs(gdW) > 30) {
+        stopGDAuto();
+        document.getElementById('gd-msg').innerHTML = '💥 <strong>训练爆炸了！</strong>学习率太大，一步跨过谷底直接飞出去了！把学习率调回 <code>0.03</code> 再点重置试试～';
+        gdW = Math.max(-1.2, Math.min(5.6, gdW));
+      } else if (lossOf(gdW) < 0.02) {
+        stopGDAuto();
+        document.getElementById('gd-msg').innerHTML = '🎉 <strong>训练收敛！</strong>AI 没靠任何人告诉答案，自己看坡度滚到了 <code>W = 2.00</code>，完美学会苹果单价 ¥2！';
+      } else {
+        document.getElementById('gd-msg').innerHTML = `⛰️ 刚刚走了 1 步：坡度 = <code>${g.toFixed(1)}</code>，权重自动更新为 <code>W = ${gdW.toFixed(2)}</code>，误差降到 <code>${lossOf(gdW).toFixed(2)}</code>！`;
+      }
+      gdTrail.push(gdW);
+      if (gdTrail.length > 25) gdTrail.shift();
+      drawGD();
+    }
+    function stopGDAuto() { if (gdTimer) { clearInterval(gdTimer); gdTimer = null; } }
+
+    document.getElementById('btn-gd-step').onclick = () => { stopGDAuto(); stepGD(); };
+    document.getElementById('btn-gd-auto').onclick = () => {
+      stopGDAuto();
+      gdTimer = setInterval(stepGD, 280);
+    };
+    document.getElementById('btn-gd-reset').onclick = () => {
+      stopGDAuto(); gdW = 5.0; gdTrail = [5.0];
+      document.getElementById('gd-msg').innerHTML = '🔄 已重置为瞎猜 <code>W = 5.00</code>，再让 AI 滚一次试试！';
+      drawGD();
+    };
+    document.getElementById('slider-w').oninput = (e) => {
+      stopGDAuto(); gdW = parseFloat(e.target.value); gdTrail = [gdW]; drawGD();
+    };
+    document.getElementById('slider-lr').oninput = (e) => {
+      gdLr = parseFloat(e.target.value);
+      const tag = gdLr < 0.02 ? '太慢(龟速)' : (gdLr <= 0.06 ? '稳健' : (gdLr < 0.105 ? '偏大(左右来回跳)' : '危险(直接飞出去!)'));
+      document.getElementById('gd-lr-lbl').textContent = `${gdLr.toFixed(3)}（${tag}）`;
+    };
+    drawGD();
+
+    // ==================== STEP 2: SELF-ATTENTION ====================
+    const SENTENCES = [
+      {
+        tokens: ['苹果', '太甜了', '我', '一口', '把', '它', '吃掉了'],
+        defaultIdx: 5,
+        // 简化的真实注意力权重分布（教学直觉清晰且行和 = 100）
+        weights: {
+          0: [48, 30, 4, 4, 2, 7, 5],
+          1: [62, 22, 3, 3, 2, 4, 4],
+          2: [6, 4, 46, 16, 4, 6, 18],
+          3: [12, 5, 18, 22, 5, 8, 30],
+          4: [18, 5, 8, 8, 12, 35, 14],
+          5: [74, 13, 2, 2, 3, 4, 2],
+          6: [38, 8, 18, 12, 4, 14, 6]
+        },
+        notes: {
+          5: '选中【它】时，它的提问向量 Q（"我是被吃掉的物体，我是谁？"）和【苹果】的名片 K 做完 <strong>MAC 乘累加</strong>得分最高（<strong>74%</strong>），远超【我】（2%）！于是大模型瞬间懂了：<strong>“它 = 甜苹果”</strong>！',
+          default: '点击句子里不同的词试试！特别是点<strong>【它】</strong>或<strong>【吃掉了】</strong>，观察每个词是如何通过 <code>Q × K</code> 矩阵乘法把注意力精准连到【苹果】身上的。'
+        }
+      },
+      {
+        tokens: ['我', '把', '芯片', '焊好后', '它', '亮起了', '蓝灯'],
+        defaultIdx: 4,
+        weights: {
+          0: [44, 6, 16, 22, 4, 5, 3],
+          1: [12, 14, 46, 18, 4, 3, 3],
+          2: [5, 5, 42, 20, 10, 8, 10],
+          3: [18, 8, 46, 16, 5, 4, 3],
+          4: [3, 2, 76, 8, 4, 4, 3],
+          5: [4, 2, 34, 6, 20, 12, 22],
+          6: [2, 2, 36, 4, 14, 32, 10]
+        },
+        notes: {
+          4: '选中【它】时，【它】的 Q 向量和【芯片】的 K 向量在 <strong>MAC 阵列</strong> 里算出高达 <strong>76%</strong> 的注意力！大模型立刻知道亮起蓝灯的是你的<strong>【芯片】</strong>，而不是【我】！',
+          default: '点击句子里的词切换观察，重点点<strong>【它】</strong>和<strong>【亮起了】</strong>，感受上下文关联怎么靠矩阵乘法自动浮现！'
+        }
+      }
+    ];
+
+    let curSentIdx = 0;
+    let curTokIdx = 5;
+
+    function renderAttention() {
+      const s = SENTENCES[curSentIdx];
+      const row = document.getElementById('tokens-row');
+      const svg = document.getElementById('attn-svg');
+      const bars = document.getElementById('attn-bars');
+      const scores = s.weights[curTokIdx];
+
+      row.innerHTML = '';
+      s.tokens.forEach((tok, i) => {
+        const b = document.createElement('button');
+        const isSel = i === curTokIdx;
+        const isTop = !isSel && scores[i] >= 30;
+        b.className = 'tok-btn' + (isSel ? ' selected' : (isTop ? ' target-hi' : ''));
+        b.innerHTML = `<span>${tok}</span><span class="pct">${scores[i]}%</span>`;
+        b.onclick = () => { curTokIdx = i; renderAttention(); };
+        row.appendChild(b);
+      });
+
+      // 绘制 SVG 弧线（连线粗细与透明度正比于注意力分数）
+      const n = s.tokens.length;
+      const xOf = (idx) => (idx + 0.5) * (800 / n);
+      const sx = xOf(curTokIdx);
+      let paths = '';
+      scores.forEach((sc, i) => {
+        if (i === curTokIdx) return;
+        const tx = xOf(i);
+        const midX = (sx + tx) / 2;
+        const dist = Math.abs(i - curTokIdx);
+        const ctrlY = Math.max(10, 102 - dist * 16);
+        const sw = Math.max(1, (sc / 100) * 11);
+        const op = Math.max(0.08, sc / 85);
+        const col = sc >= 30 ? '#38bdf8' : '#94a3b8';
+        paths += `<path d="M ${sx} 110 Q ${midX} ${ctrlY} ${tx} 110" fill="none" stroke="${col}" stroke-width="${sw.toFixed(1)}" stroke-opacity="${op.toFixed(2)}" stroke-linecap="round"/>`;
+      });
+      svg.innerHTML = paths;
+
+      // 更新右侧柱状图与解说
+      document.getElementById('attn-cur-word').textContent = s.tokens[curTokIdx];
+      bars.innerHTML = s.tokens.map((tok, i) => `
+        <div class="abar">
+          <span style="font-weight:700; color:${i === curTokIdx ? '#fde047' : (scores[i] >= 30 ? '#7dd3fc' : '#cbd5e1')}">${tok}</span>
+          <div class="abar-track"><div class="abar-fill" style="width:${scores[i]}%; ${scores[i] >= 30 ? 'background:linear-gradient(90deg,#38bdf8,#4ade80)' : ''}"></div></div>
+          <span style="font-family:Consolas,monospace; text-align:right; color:#e2e8f0;">${scores[i]}%</span>
+        </div>
+      `).join('');
+
+      document.getElementById('attn-explain').innerHTML = s.notes[curTokIdx] || s.notes.default;
+    }
+
+    document.getElementById('btn-sent-0').onclick = (e) => {
+      curSentIdx = 0; curTokIdx = SENTENCES[0].defaultIdx;
+      e.currentTarget.classList.add('active');
+      document.getElementById('btn-sent-1').classList.remove('active');
+      renderAttention();
+    };
+    document.getElementById('btn-sent-1').onclick = (e) => {
+      curSentIdx = 1; curTokIdx = SENTENCES[1].defaultIdx;
+      e.currentTarget.classList.add('active');
+      document.getElementById('btn-sent-0').classList.remove('active');
+      renderAttention();
+    };
+    renderAttention();
+
+    // ==================== STEP 3: KV CACHE & QUANTIZATION ====================
+    const SAMPLE_WORDS = [
+      '从','1','个','与非门','起步，','我们','造出','MAC','细胞，','再用','脉动','阵列','跑通','矩阵','乘法，',
+      '而','真实','大模型','每','吐出','一个','新字，','都要','翻看','前面','全部','历史','记忆','KV','Cache','才不会','失忆！'
+    ];
+    let kvLen = 0;
+    let kvBits = 16; // 16 | 8 | 4
+
+    function renderKV() {
+      const stream = document.getElementById('kv-stream');
+      if (kvLen === 0) {
+        stream.innerHTML = '<span style="font-size:12.5px; color:#64748b;">点击下方「✨ 吐下一个字」开始模拟大模型逐字生成…</span>';
+      } else {
+        stream.innerHTML = SAMPLE_WORDS.slice(0, kvLen).map((w, i) =>
+          `<span class="gen-chip ${i === kvLen - 1 ? 'latest' : ''}">${w}</span>`
+        ).join('');
+      }
+
+      // 累计 MAC 算力对比（每 1 Token 的 QKV 计算按基准 1000 次 MAC 缩放演示）
+      const noCacheOps = Math.round((kvLen * (kvLen + 1) / 2) * 10);
+      const withCacheOps = kvLen * 10;
+      const savedPct = noCacheOps > 0 ? Math.round((1 - withCacheOps / noCacheOps) * 100) : 0;
+
+      const maxOps = (32 * 33 / 2) * 10;
+      document.getElementById('kv-no-ops').textContent = noCacheOps.toLocaleString();
+      document.getElementById('kv-yes-ops').textContent = withCacheOps.toLocaleString();
+      document.getElementById('bar-no-ops').style.width = Math.min(100, (noCacheOps / maxOps) * 100) + '%';
+      document.getElementById('bar-yes-ops').style.width = Math.min(100, (withCacheOps / maxOps) * 100) + '%';
+      document.getElementById('kv-saved').textContent = savedPct + '%';
+
+      // 显存占用与吐字速度（受 DRAM 带宽制约，量化直接缩小字节数！）
+      const bytesPerNum = kvBits / 8; // FP16=2, INT8=1, INT4=0.5
+      // 假设模拟一个 7B 模型长对话缩放：每字占 0.5MB * (bytesPerNum / 2) -> 为教学效果放大直观展示
+      const memMB = kvLen * 48 * (bytesPerNum / 2);
+      const maxMemMB = 32 * 48;
+      document.getElementById('kv-prec-lbl').textContent =
+        kvBits === 16 ? 'FP16 (每参数 2 字节)' : (kvBits === 8 ? 'INT8 (每参数 1 字节，省 50%)' : 'INT4 (每参数 0.5 字节，省 75%!)');
+      document.getElementById('kv-mem').textContent = memMB.toFixed(0) + ' MB';
+      document.getElementById('bar-mem').style.width = Math.min(100, (memMB / maxMemMB) * 100) + '%';
+      document.getElementById('kv-len').textContent = kvLen + ' 字';
+
+      // 速度受限于每次搬运 (模型权重基数 + KV Cache) 的 DRAM 流量
+      const baseWeightMB = 1400 * (bytesPerNum / 2);
+      const tps = Math.max(8, Math.round(160000 / (baseWeightMB + memMB)));
+      const tpsEl = document.getElementById('kv-tps');
+      tpsEl.textContent = tps + ' 字/秒';
+      tpsEl.style.color = tps >= 100 ? '#4ade80' : (tps >= 55 ? '#fde047' : '#f87171');
+    }
+
+    document.getElementById('btn-kv-next').onclick = () => {
+      if (kvLen < SAMPLE_WORDS.length) kvLen++;
+      renderKV();
+    };
+    document.getElementById('btn-kv-burst').onclick = () => {
+      kvLen = Math.min(SAMPLE_WORDS.length, kvLen + 16);
+      renderKV();
+    };
+    document.getElementById('btn-kv-reset').onclick = () => { kvLen = 0; renderKV(); };
+    document.querySelectorAll('.q-btn').forEach(b => {
+      b.onclick = () => {
+        kvBits = parseInt(b.dataset.q, 10);
+        document.querySelectorAll('.q-btn').forEach(x => x.classList.toggle('active', x === b));
+        renderKV();
+      };
+    });
+    renderKV();
+  })();
+  </script>
+</body>
+</html>

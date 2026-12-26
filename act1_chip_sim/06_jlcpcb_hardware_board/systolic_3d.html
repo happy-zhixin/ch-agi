@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ch AGI · 2×2 苹果香蕉 3D PCB 脉动阵列</title>
   <style>
     :root {
@@ -25,7 +25,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
       user-select: none;
     }
-    #canvas-wrap { position: fixed; inset: 0; cursor: grab; }
+    #canvas-wrap { position: fixed; inset: 0; cursor: grab; touch-action: none; }
     #canvas-wrap:active { cursor: grabbing; }
 
     /* 3D 空间浮标层（精准投影在 4 块 PCB 上方） */
@@ -165,6 +165,53 @@
     button.active {
       background: rgba(56, 189, 248, 0.24);
       border-color: rgba(56, 189, 248, 0.75); color: #bae6fd;
+    }
+
+    /* ==================== 手机竖屏自适应（留出清晰 3D 视野，不叠盖按钮） ==================== */
+    @media (max-width: 768px) {
+      .hud-top {
+        top: 8px; left: 8px; right: 8px;
+        flex-direction: column; align-items: stretch; gap: 6px;
+      }
+      .card { padding: 7px 10px; border-radius: 12px; width: 100%; min-width: 0; max-width: 100%; overflow: hidden; }
+      .brand-row { flex-wrap: nowrap; justify-content: space-between; gap: 6px; min-width: 0; }
+      .brand-title { font-size: 12.5px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .pill-link { font-size: 10.5px; padding: 3px 7px; white-space: nowrap; flex-shrink: 0; }
+      .brand-sub { display: none; }
+
+      .mat-card { justify-content: center; gap: 6px; padding: 6px 8px; }
+      .mat-lbl { font-size: 9.5px; }
+      .mat-grid { grid-template-columns: repeat(2, 22px); gap: 2px; padding: 3px; border-radius: 6px; }
+      .mat-cell { height: 20px; font-size: 11px; border-radius: 4px; }
+      .mat-op { font-size: 13px; }
+
+      .hud-bottom {
+        bottom: max(8px, env(safe-area-inset-bottom));
+        left: 8px; right: 8px; transform: none;
+        max-width: none; width: auto; gap: 5px;
+      }
+      .narration {
+        width: 100%; font-size: 11px; line-height: 1.38;
+        padding: 6px 10px; border-radius: 10px;
+      }
+      .dock {
+        width: 100%; padding: 6px 7px; gap: 5px; border-radius: 12px;
+      }
+      .dock .sep { display: none; }
+      .dock button {
+        padding: 6px 8px; font-size: 11px; border-radius: 8px;
+        gap: 4px; justify-content: center; white-space: nowrap;
+        flex: 1 1 auto;
+      }
+      .dock button.primary { flex: 1 1 100%; padding: 8px 10px; font-size: 12.5px; }
+
+      .pcb-tag { min-width: 82px; padding: 3px 5px; border-radius: 7px; }
+      .pcb-tag .t-head { font-size: 9px; gap: 3px; }
+      .pcb-tag .t-w { font-size: 8.5px; padding: 0 3px; }
+      .pcb-tag .t-calc { font-size: 9.5px; margin-top: 1px; }
+      .pcb-tag .t-calc.idle { font-size: 9px; }
+      .flow-badge { font-size: 9px; padding: 2px 5px; }
+      .flow-badge.port { font-size: 8.5px; }
     }
   </style>
 </head>
@@ -338,7 +385,7 @@
     const labelsLayer = document.getElementById('labels-layer');
     const scene = new THREE.Scene();
 
-    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 1, 900);
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 1, 1600);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -644,22 +691,56 @@
       }
     }
 
-    // ==================== 6. 交互与相机 ====================
-    const camTarget = { theta: 0.14, phi: 0.72, radius: 225 };
-    const camCur = { theta: 0.14, phi: 0.72, radius: 225 };
+    // ==================== 6. 交互与相机（含手机竖屏自动拉远 + 双指缩放） ====================
+    function getRadiusScale() {
+      const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+      return aspect < 1 ? Math.min(2.55, Math.max(1.0, 1.16 / aspect)) : 1.0;
+    }
+    const initR = 225 * getRadiusScale();
+    const camTarget = { theta: 0.14, phi: 0.72, radius: initR };
+    const camCur = { theta: 0.14, phi: 0.72, radius: initR };
     let dragging = false, lx = 0, ly = 0;
+    const activePointers = new Map();
+    let lastPinchDist = 0;
 
-    wrap.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
+    wrap.addEventListener('pointerdown', (e) => {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 1) {
+        dragging = true; lx = e.clientX; ly = e.clientY;
+      } else if (activePointers.size === 2) {
+        dragging = false;
+        const pts = [...activePointers.values()];
+        lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      }
+    });
     window.addEventListener('pointermove', (e) => {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (activePointers.size === 2) {
+        const pts = [...activePointers.values()];
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (lastPinchDist > 0) {
+          camTarget.radius = Math.max(115, Math.min(640, camTarget.radius - (dist - lastPinchDist) * 1.1));
+        }
+        lastPinchDist = dist;
+        return;
+      }
       if (!dragging) return;
       camTarget.theta -= (e.clientX - lx) * 0.0065;
       camTarget.phi = Math.max(0.1, Math.min(Math.PI / 2 - 0.08, camTarget.phi - (e.clientY - ly) * 0.0065));
       lx = e.clientX; ly = e.clientY;
     });
-    window.addEventListener('pointerup', () => { dragging = false; });
+    const endPointer = (e) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) lastPinchDist = 0;
+      if (activePointers.size === 0) dragging = false;
+    };
+    window.addEventListener('pointerup', endPointer);
+    window.addEventListener('pointercancel', endPointer);
     wrap.addEventListener('wheel', (e) => {
       e.preventDefault();
-      camTarget.radius = Math.max(115, Math.min(340, camTarget.radius + e.deltaY * 0.12));
+      camTarget.radius = Math.max(115, Math.min(640, camTarget.radius + e.deltaY * 0.12));
     }, { passive: false });
 
     function stopAuto() {
@@ -693,14 +774,15 @@
       e.currentTarget.classList.toggle('active', focusCust1);
       applyBeat(curBeat);
     };
-    document.getElementById('btn-cam-3d').onclick = () => { camTarget.theta = 0.14; camTarget.phi = 0.72; camTarget.radius = 225; };
-    document.getElementById('btn-cam-top').onclick = () => { camTarget.theta = 0.0; camTarget.phi = 0.12; camTarget.radius = 220; };
-    document.getElementById('btn-cam-low').onclick = () => { camTarget.theta = 0.42; camTarget.phi = 1.16; camTarget.radius = 195; };
+    document.getElementById('btn-cam-3d').onclick = () => { camTarget.theta = 0.14; camTarget.phi = 0.72; camTarget.radius = 225 * getRadiusScale(); };
+    document.getElementById('btn-cam-top').onclick = () => { camTarget.theta = 0.0; camTarget.phi = 0.12; camTarget.radius = 220 * getRadiusScale(); };
+    document.getElementById('btn-cam-low').onclick = () => { camTarget.theta = 0.42; camTarget.phi = 1.16; camTarget.radius = 195 * getRadiusScale(); };
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      camTarget.radius = 225 * getRadiusScale();
     });
 
     // 3D -> 2D 屏幕坐标投影辅助

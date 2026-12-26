@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ch AGI · 1-Bit MAC v1.0 — 1:1 真实 PCB 3D 交互数字孪生</title>
   <style>
     :root {
@@ -27,6 +27,7 @@
     #canvas-wrap {
       position: fixed; inset: 0;
       cursor: grab;
+      touch-action: none;
     }
     #canvas-wrap:active { cursor: grabbing; }
     #canvas-wrap.hover-interactive { cursor: pointer; }
@@ -189,6 +190,74 @@
       background: rgba(250, 204, 21, 0.24);
       border-color: rgba(250, 204, 21, 0.8); color: #fef08a;
     }
+    .switch-4-link {
+      font-size: 11.5px; font-weight: 700; text-decoration: none;
+      padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+      background: rgba(250,204,21,0.18); color: #fde047;
+      border: 1px solid rgba(250,204,21,0.45);
+    }
+
+    /* ==================== 手机竖屏自适应（不挤条、不遮挡 3D 主板） ==================== */
+    @media (max-width: 768px) {
+      .hud-top {
+        top: 8px; left: 8px; right: 8px;
+        flex-direction: column; align-items: stretch; gap: 6px;
+      }
+      .card { padding: 7px 10px; border-radius: 12px; }
+      .brand-title {
+        font-size: 13.5px; justify-content: space-between;
+        flex-wrap: nowrap; gap: 6px;
+      }
+      .brand-title > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .brand-title .tag { display: none; }
+      .brand-sub { display: none; }
+      .switch-4-link { font-size: 11px; padding: 3px 8px; flex-shrink: 0; }
+
+      .math-card {
+        flex-direction: row; align-items: center; justify-content: space-between;
+        flex-wrap: wrap; gap: 4px 8px;
+      }
+      .formula-line { font-size: 12.5px; gap: 3px; }
+      .bit-pill { min-width: 19px; height: 19px; padding: 0 4px; font-size: 11.5px; border-radius: 5px; }
+      .led-row { gap: 8px; font-size: 10.5px; }
+      .dot { width: 7px; height: 7px; }
+
+      .hud-bottom {
+        bottom: max(8px, env(safe-area-inset-bottom));
+        left: 8px; right: 8px; transform: none;
+        max-width: none; width: auto; gap: 5px !important;
+      }
+      .hint-corner {
+        width: 100%; font-size: 10.5px; line-height: 1.35;
+        padding: 5px 8px; border-radius: 9px;
+      }
+      .focus-bar {
+        width: 100%; flex-wrap: nowrap; justify-content: flex-start;
+        overflow-x: auto; -webkit-overflow-scrolling: touch;
+        scrollbar-width: none; gap: 5px; padding-bottom: 1px;
+      }
+      .focus-bar::-webkit-scrollbar { display: none; }
+      .focus-bar button {
+        flex-shrink: 0; white-space: nowrap;
+        padding: 5px 8px; font-size: 11px; border-radius: 8px;
+      }
+      .dock {
+        width: 100%; padding: 6px 7px; gap: 5px; border-radius: 12px;
+      }
+      .dock .sep { display: none; }
+      .dock button {
+        padding: 6px 8px; font-size: 11px; border-radius: 8px;
+        gap: 4px; flex: 1 1 auto; justify-content: center; white-space: nowrap;
+      }
+      button.sw-btn { min-width: 62px; }
+
+      .xray-chip {
+        padding: 3px 5px; font-size: 8.5px; line-height: 1.3; border-radius: 6px;
+        max-width: 46vw; white-space: normal;
+      }
+      .wire-pill { font-size: 8.5px; padding: 1px 4px; border-width: 1px; }
+      .tooltip { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -200,7 +269,7 @@
       <div class="brand-title">
         <span>Ch AGI · 1-Bit MAC v1.0</span>
         <span class="tag">70×45mm 真实 PCB 1:1 孪生</span>
-        <a href="./systolic_3d.html" style="font-size:11.5px;font-weight:700;text-decoration:none;padding:2px 9px;border-radius:999px;background:rgba(250,204,21,0.18);color:#fde047;border:1px solid rgba(250,204,21,0.45);">🍎🍌 切换 4 块板 2×2 苹果香蕉脉动流 →</a>
+        <a href="./systolic_3d.html" class="switch-4-link">🍎🍌 4块板脉动流 →</a>
       </div>
       <div class="brand-sub">直接点击板子上的 3 个拨动开关或 Type-C 插头交互 · 左键拖动可 360° 翻转看底层走线</div>
     </div>
@@ -295,7 +364,7 @@
     const wrap = document.getElementById('canvas-wrap');
     const scene = new THREE.Scene();
 
-    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.5, 500);
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.5, 800);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -957,10 +1026,17 @@
       }
     }
 
-    // ==================== 7. 丝滑 360° 轨道相机 + 射线交互 ====================
-    const camTarget = { theta: 0.28, phi: 0.72, radius: 92 };
-    const camCur = { theta: 0.28, phi: 0.72, radius: 92 };
+    // ==================== 7. 丝滑 360° 轨道相机 + 射线交互（含手机竖屏自动拉远 + 双指缩放） ====================
+    function getRadiusScale() {
+      const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+      return aspect < 1 ? Math.min(2.45, Math.max(1.0, 1.14 / aspect)) : 1.0;
+    }
+    const initR = 92 * getRadiusScale();
+    const camTarget = { theta: 0.22, phi: 0.68, radius: initR };
+    const camCur = { theta: 0.22, phi: 0.68, radius: initR };
     let isDragging = false, dragDist = 0, lastX = 0, lastY = 0;
+    const activePointers = new Map();
+    let lastPinchDist = 0;
 
     function updateCamera() {
       camCur.theta += (camTarget.theta - camCur.theta) * 0.12;
@@ -989,10 +1065,29 @@
     }
 
     wrap.addEventListener('pointerdown', (e) => {
-      isDragging = true; dragDist = 0;
-      lastX = e.clientX; lastY = e.clientY;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 1) {
+        isDragging = true; dragDist = 0;
+        lastX = e.clientX; lastY = e.clientY;
+      } else if (activePointers.size === 2) {
+        isDragging = false;
+        const pts = [...activePointers.values()];
+        lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      }
     });
     window.addEventListener('pointermove', (e) => {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (activePointers.size === 2) {
+        const pts = [...activePointers.values()];
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (lastPinchDist > 0) {
+          camTarget.radius = Math.max(42, Math.min(260, camTarget.radius - (dist - lastPinchDist) * 0.55));
+        }
+        lastPinchDist = dist;
+        return;
+      }
       if (isDragging) {
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
@@ -1003,6 +1098,7 @@
         tooltip.classList.remove('show');
         return;
       }
+      if (e.pointerType === 'touch') return;
       const hit = hitTest(e.clientX, e.clientY);
       if (hit && hit.userData.label) {
         wrap.classList.add('hover-interactive');
@@ -1015,8 +1111,10 @@
         tooltip.classList.remove('show');
       }
     });
-    window.addEventListener('pointerup', (e) => {
-      if (isDragging && dragDist < 6) {
+    const endPointer = (e) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) lastPinchDist = 0;
+      if (isDragging && dragDist < 8) {
         const hit = hitTest(e.clientX, e.clientY);
         if (hit && hit.userData.interactive) {
           const action = hit.userData.interactive;
@@ -1031,10 +1129,12 @@
         }
       }
       isDragging = false;
-    });
+    };
+    window.addEventListener('pointerup', endPointer);
+    window.addEventListener('pointercancel', endPointer);
     wrap.addEventListener('wheel', (e) => {
       e.preventDefault();
-      camTarget.radius = Math.max(38, Math.min(165, camTarget.radius + e.deltaY * 0.06));
+      camTarget.radius = Math.max(38, Math.min(260, camTarget.radius + e.deltaY * 0.06));
     }, { passive: false });
 
     // 底部按钮绑定
@@ -1062,22 +1162,23 @@
       e.currentTarget.classList.toggle('active', state.highlightTraces);
       syncUIAndBoard();
     };
-    document.getElementById('btn-cam-3d').onclick = () => { camTarget.theta = 0.28; camTarget.phi = 0.72; camTarget.radius = 92; };
-    document.getElementById('btn-cam-top').onclick = () => { camTarget.theta = 0.0; camTarget.phi = 0.09; camTarget.radius = 86; };
-    document.getElementById('btn-cam-bot').onclick = () => { camTarget.theta = 0.0; camTarget.phi = Math.PI - 0.32; camTarget.radius = 90; };
+    document.getElementById('btn-cam-3d').onclick = () => { camTarget.theta = 0.22; camTarget.phi = 0.68; camTarget.radius = 92 * getRadiusScale(); };
+    document.getElementById('btn-cam-top').onclick = () => { camTarget.theta = 0.0; camTarget.phi = 0.09; camTarget.radius = 86 * getRadiusScale(); };
+    document.getElementById('btn-cam-bot').onclick = () => { camTarget.theta = 0.0; camTarget.phi = Math.PI - 0.32; camTarget.radius = 90 * getRadiusScale(); };
 
     window.addEventListener('keydown', (e) => {
       if (e.key === '1') { state.x ^= 1; playClick(720); syncUIAndBoard(); }
       else if (e.key === '2') { state.w ^= 1; playClick(720); syncUIAndBoard(); }
       else if (e.key === '3') { state.acc ^= 1; playClick(720); syncUIAndBoard(); }
       else if (e.key.toLowerCase() === 'p') { state.power = !state.power; playClick(400); syncUIAndBoard(); }
-      else if (e.key.toLowerCase() === 'r') { camTarget.theta = 0.28; camTarget.phi = 0.72; camTarget.radius = 92; }
+      else if (e.key.toLowerCase() === 'r') { camTarget.theta = 0.22; camTarget.phi = 0.68; camTarget.radius = 92 * getRadiusScale(); }
     });
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      camTarget.radius = 92 * getRadiusScale();
     });
 
     // ==================== 8. 主动画循环 ====================

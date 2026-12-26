@@ -147,11 +147,11 @@
     .tooltip.show { opacity: 1; }
 
     .hint-corner {
-      position: fixed; bottom: 112px; left: 50%; transform: translateX(-50%);
       font-size: 12px; color: #fef9c3; font-weight: 600;
-      background: rgba(15, 23, 34, 0.88); padding: 6px 14px; border-radius: 999px;
-      border: 1px solid rgba(250, 204, 21, 0.35); pointer-events: none; z-index: 9;
-      white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis;
+      background: rgba(15, 23, 34, 0.92); padding: 6px 14px; border-radius: 10px;
+      border: 1px solid rgba(250, 204, 21, 0.38); pointer-events: none;
+      text-align: center; max-width: 820px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
     }
     #xray-layer {
       position: fixed; inset: 0; pointer-events: none; z-index: 6; overflow: hidden;
@@ -221,10 +221,9 @@
     </div>
   </div>
 
-  <div class="hint-corner" id="focus-explain">🔍 X光透视已开启：已自动压暗 5V 供电黄线，只突出 6 根算数信号线与两颗芯片内部的 3 个逻辑门！</div>
-
-  <div class="hud-bottom" style="flex-direction:column; gap:6px;">
-    <div class="focus-bar">
+  <div class="hud-bottom" style="flex-direction:column; gap:7px;">
+    <div class="hint-corner" id="focus-explain">🔍 X光透视已开启：已自动压暗 5V 供电黄线，只突出 6 根算数信号线与两颗芯片内部的 3 个逻辑门！</div>
+    <div class="focus-bar" style="margin-bottom:0;">
       <button id="btn-f-all" class="active">全部 6 根算数线</button>
       <button id="btn-f-mul">① 只看乘法 (X×W→P)</button>
       <button id="btn-f-carry">② 只看进位 (P&amp;ACC→CARRY)</button>
@@ -805,12 +804,12 @@
     xrayLayer.appendChild(xrayU2);
 
     const WIRE_BADGES = [
-      { net: 'NET_X',     milX: 1080, milY: 980,  text: '青线 X → U1脚1',   color: '#38bdf8' },
-      { net: 'NET_W',     milX: 980,  milY: 730,  text: '紫线 W → U1脚2',   color: '#a78bfa' },
-      { net: 'NET_ACC',   milX: 1080, milY: 575,  text: '粉线 ACC → 脚5/U2脚2', color: '#f472b6' },
-      { net: 'NET_P',     milX: 1640, milY: 1040, text: '蓝线 P = X&W',     color: '#0ea5e9' },
-      { net: 'NET_CARRY', milX: 1850, milY: 512,  text: '黄线 CARRY (进位)', color: '#facc15' },
-      { net: 'NET_SUM',   milX: 2100, milY: 685,  text: '绿线 SUM (个位)',   color: '#22c55e' }
+      { net: 'NET_X',     milX: 930,  milY: 1125, text: '青线 X → U1脚1',     color: '#38bdf8' },
+      { net: 'NET_W',     milX: 930,  milY: 755,  text: '紫线 W → U1脚2',     color: '#a78bfa' },
+      { net: 'NET_ACC',   milX: 1050, milY: 575,  text: '粉线 ACC → 脚5/U2脚2', color: '#f472b6' },
+      { net: 'NET_P',     milX: 1640, milY: 1150, text: '蓝线 P = X&W',       color: '#0ea5e9' },
+      { net: 'NET_CARRY', milX: 1850, milY: 485,  text: '黄线 CARRY (进位)',  color: '#facc15' },
+      { net: 'NET_SUM',   milX: 2120, milY: 660,  text: '绿线 SUM (个位)',    color: '#22c55e' }
     ].map(w => {
       const el = document.createElement('div');
       el.className = 'wire-pill';
@@ -1120,8 +1119,8 @@
           el.style.left = ((p.x * 0.5 + 0.5) * window.innerWidth) + 'px';
           el.style.top = ((-p.y * 0.5 + 0.5) * window.innerHeight) + 'px';
         };
-        proj(new THREE.Vector3(toX(1350), topY + 3.2, toZ(920)), xrayU1);
-        proj(new THREE.Vector3(toX(1920), topY + 3.2, toZ(920)), xrayU2);
+        proj(new THREE.Vector3(toX(1290), topY + 5.2, toZ(1140)), xrayU1);
+        proj(new THREE.Vector3(toX(2030), topY + 5.2, toZ(1140)), xrayU2);
         for (const wb of WIRE_BADGES) proj(wb.pos, wb.el);
       }
 

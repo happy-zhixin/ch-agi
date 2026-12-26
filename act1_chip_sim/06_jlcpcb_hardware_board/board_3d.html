@@ -147,16 +147,53 @@
     .tooltip.show { opacity: 1; }
 
     .hint-corner {
-      position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%);
-      font-size: 11.5px; color: rgba(148, 163, 184, 0.85);
-      background: rgba(15, 23, 34, 0.65); padding: 4px 12px; border-radius: 999px;
-      border: 1px solid rgba(148,163,184,0.14); pointer-events: none; z-index: 9;
-      white-space: nowrap;
+      position: fixed; bottom: 112px; left: 50%; transform: translateX(-50%);
+      font-size: 12px; color: #fef9c3; font-weight: 600;
+      background: rgba(15, 23, 34, 0.88); padding: 6px 14px; border-radius: 999px;
+      border: 1px solid rgba(250, 204, 21, 0.35); pointer-events: none; z-index: 9;
+      white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis;
+    }
+    #xray-layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 6; overflow: hidden;
+    }
+    .xray-chip {
+      position: absolute; transform: translate(-50%, -100%);
+      background: rgba(8, 15, 26, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-radius: 10px; padding: 6px 9px;
+      font-size: 11px; line-height: 1.45; color: #e2e8f0;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.55);
+      white-space: nowrap; transition: opacity 0.2s;
+    }
+    .xray-chip .xc-title { font-weight: 800; color: #7dd3fc; margin-bottom: 2px; }
+    .xray-chip .xc-row { display: flex; align-items: center; gap: 5px; font-family: ui-monospace, Consolas, monospace; }
+    .xray-chip .xc-row.dim { opacity: 0.3; }
+    .xray-chip .xc-row.lit { color: #fef08a; font-weight: 700; }
+    .wire-pill {
+      position: absolute; transform: translate(-50%, -50%);
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 10.5px; font-weight: 800;
+      padding: 2px 7px; border-radius: 999px;
+      background: rgba(9, 14, 24, 0.9);
+      border: 1.5px solid #38bdf8; color: #f8fafc;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.55);
+      white-space: nowrap; transition: opacity 0.2s;
+    }
+    .wire-pill.dim { opacity: 0.16; }
+    .focus-bar {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
+      margin-bottom: 6px;
+    }
+    .focus-bar button { padding: 5px 10px; font-size: 11.5px; }
+    .focus-bar button.active {
+      background: rgba(250, 204, 21, 0.24);
+      border-color: rgba(250, 204, 21, 0.8); color: #fef08a;
     }
   </style>
 </head>
 <body>
   <div id="canvas-wrap"></div>
+  <div id="xray-layer"></div>
 
   <div class="hud-top">
     <div class="card">
@@ -184,9 +221,15 @@
     </div>
   </div>
 
-  <div class="hint-corner">快捷键：1/2/3 拨动 X/W/ACC · P 插拔电源 · 滚轮缩放 · 拖动翻转看底层走线与过孔</div>
+  <div class="hint-corner" id="focus-explain">🔍 X光透视已开启：已自动压暗 5V 供电黄线，只突出 6 根算数信号线与两颗芯片内部的 3 个逻辑门！</div>
 
-  <div class="hud-bottom">
+  <div class="hud-bottom" style="flex-direction:column; gap:6px;">
+    <div class="focus-bar">
+      <button id="btn-f-all" class="active">全部 6 根算数线</button>
+      <button id="btn-f-mul">① 只看乘法 (X×W→P)</button>
+      <button id="btn-f-carry">② 只看进位 (P&amp;ACC→CARRY)</button>
+      <button id="btn-f-sum">③ 只看个位 (P^ACC→SUM)</button>
+    </div>
     <div class="dock">
       <button id="btn-pwr" class="pwr-on" title="插拔 Type-C 5V 电源 (快捷键 P)">🔌 USB-C 已通电</button>
       <div class="sep"></div>
@@ -194,6 +237,7 @@
       <button id="btn-sw-w" class="sw-btn" title="拨动 W 开关 (快捷键 2)">W = 0</button>
       <button id="btn-sw-acc" class="sw-btn" title="拨动 ACC 开关 (快捷键 3)">ACC = 0</button>
       <div class="sep"></div>
+      <button id="btn-xray" class="active" title="透视芯片内部逻辑门 + 显示每根线名称 + 压暗供电线">🔍 X光透视</button>
       <button id="btn-traces" class="active" title="高亮当前高电平铜箔走线与电流脉冲">⚡ 高电平走线</button>
       <div class="sep"></div>
       <button id="btn-cam-3d">3D 视角</button>
@@ -225,8 +269,10 @@
       power: true,
       x: 1,
       w: 1,
-      acc: 0,
-      highlightTraces: true
+      acc: 1,
+      highlightTraces: true,
+      xray: true,
+      focusMode: 'all' // 'all' | 'mul' | 'carry' | 'sum'
     };
 
     // 简易点击音效（Web Audio API）
@@ -744,6 +790,49 @@
     addLED('sum', 2520, 886, 0x22e564, 'LED3 · 绿色和灯 SUM = P ^ ACC');
     addLED('carry', 2520, 512, 0xffd01a, 'LED4 · 黄色进位灯 CARRY = P & ACC');
 
+    const xrayLayer = document.getElementById('xray-layer');
+    const xrayU1 = document.createElement('div');
+    xrayU1.className = 'xray-chip';
+    xrayU1.innerHTML = `<div class="xc-title">U1 · 74HC08（与门芯片）</div>
+      <div class="xc-row" id="xr-g1">① 与门(脚1,2→3): X &amp; W → 蓝线 P</div>
+      <div class="xc-row" id="xr-g2">② 与门(脚4,5→6): P &amp; ACC → 黄线 CARRY</div>`;
+    xrayLayer.appendChild(xrayU1);
+
+    const xrayU2 = document.createElement('div');
+    xrayU2.className = 'xray-chip';
+    xrayU2.innerHTML = `<div class="xc-title">U2 · 74HC86（异或门芯片）</div>
+      <div class="xc-row" id="xr-g3">③ 异或门(脚1,2→3): P ^ ACC → 绿线 SUM</div>`;
+    xrayLayer.appendChild(xrayU2);
+
+    const WIRE_BADGES = [
+      { net: 'NET_X',     milX: 1080, milY: 980,  text: '青线 X → U1脚1',   color: '#38bdf8' },
+      { net: 'NET_W',     milX: 980,  milY: 730,  text: '紫线 W → U1脚2',   color: '#a78bfa' },
+      { net: 'NET_ACC',   milX: 1080, milY: 575,  text: '粉线 ACC → 脚5/U2脚2', color: '#f472b6' },
+      { net: 'NET_P',     milX: 1640, milY: 1040, text: '蓝线 P = X&W',     color: '#0ea5e9' },
+      { net: 'NET_CARRY', milX: 1850, milY: 512,  text: '黄线 CARRY (进位)', color: '#facc15' },
+      { net: 'NET_SUM',   milX: 2100, milY: 685,  text: '绿线 SUM (个位)',   color: '#22c55e' }
+    ].map(w => {
+      const el = document.createElement('div');
+      el.className = 'wire-pill';
+      el.style.borderColor = w.color;
+      el.textContent = w.text;
+      xrayLayer.appendChild(el);
+      return { ...w, pos: new THREE.Vector3(toX(w.milX), BOARD_T / 2 + 1.2, toZ(w.milY)), el };
+    });
+
+    const FOCUS_NETS = {
+      all:   null,
+      mul:   new Set(['NET_X', 'NET_W', 'NET_P', 'NET_P_LED']),
+      carry: new Set(['NET_P', 'NET_ACC', 'NET_CARRY', 'NET_CARRY_LED']),
+      sum:   new Set(['NET_P', 'NET_ACC', 'NET_SUM', 'NET_SUM_LED'])
+    };
+    const FOCUS_TEXT = {
+      all:   '🔍 X光透视：已压暗 5V 供电黄线，直接标出 2 颗芯片内部的 3 个逻辑门和 6 根算数线！',
+      mul:   '① 只看乘法：SW1(青线X进脚1) + SW2(紫线W进脚2) → 左芯片 U1 与门① → 脚3吐出蓝线 P 点亮蓝灯！',
+      carry: '② 只看进位：蓝线 P(进脚4) + 粉线 ACC(进脚5) → 左芯片 U1 与门② → 脚6吐出黄线 CARRY 点亮黄灯！',
+      sum:   '③ 只看个位：蓝线 P(钻背面进U2脚1) + 粉线 ACC(钻背面进U2脚2) → 右芯片 U2 异或门 → 脚3吐出绿线 SUM 点亮绿灯！'
+    };
+
     // ==================== 6. 逻辑计算与视觉状态更新 ====================
     function getActiveNets() {
       if (!state.power) return new Set();
@@ -811,15 +900,27 @@
       setLed('sum', !!sum, 2.8);
       setLed('carry', !!carry, 2.8);
 
-      // 更新铜箔走线高亮
+      // 更新铜箔走线高亮（X光模式下自动压暗 +5V 供电黄线，避免和 CARRY 混淆；分步模式下只亮当前步骤的线！）
       const activeNets = getActiveNets();
+      const focusSet = FOCUS_NETS[state.focusMode];
+      const powerNets = new Set(['+5V', 'LED_PWR_A', 'CC1', 'CC2']);
+
       for (const [net, list] of Object.entries(netTrackMeshes)) {
-        const isHigh = state.highlightTraces && activeNets.has(net);
+        const isPower = powerNets.has(net);
+        const inFocus = !focusSet || focusSet.has(net);
+        const isHigh = state.highlightTraces && activeNets.has(net) && inFocus && !(state.xray && isPower);
+        const showFocusGuide = focusSet && focusSet.has(net) && !isHigh;
+
         for (const item of list) {
           if (isHigh) {
             item.mat.color.setHex(item.pal.active);
             item.mat.emissive.setHex(item.pal.active);
-            item.mat.emissiveIntensity = 0.72;
+            item.mat.emissiveIntensity = 0.85;
+          } else if (showFocusGuide) {
+            // 当前聚焦步骤里即使当前是低电平，也微亮轮廓让你看清走线路径！
+            item.mat.color.setHex(item.pal.active);
+            item.mat.emissive.setHex(item.pal.active);
+            item.mat.emissiveIntensity = 0.25;
           } else {
             item.mat.color.setHex(item.pal.base);
             item.mat.emissive.setHex(0x000000);
@@ -828,7 +929,32 @@
         }
       }
       for (const orb of pulseOrbs) {
-        orb.mesh.visible = state.highlightTraces && activeNets.has(orb.net);
+        const isPower = powerNets.has(orb.net);
+        const inFocus = !focusSet || focusSet.has(orb.net);
+        orb.mesh.visible = state.highlightTraces && activeNets.has(orb.net) && inFocus && !(state.xray && isPower);
+      }
+
+      // 更新 X光透视层和分步说明
+      xrayLayer.style.display = state.xray ? '' : 'none';
+      document.getElementById('focus-explain').textContent = state.xray
+        ? FOCUS_TEXT[state.focusMode]
+        : '真实外观模式：已恢复全部 5V 供电铜箔高亮（点击「🔍 X光透视」可重新透视芯片内部和线名）';
+
+      const g1 = document.getElementById('xr-g1');
+      const g2 = document.getElementById('xr-g2');
+      const g3 = document.getElementById('xr-g3');
+      g1.textContent = `① 与门(脚1,2→3): ${state.x} & ${state.w} → P=${p}`;
+      g2.textContent = `② 与门(脚4,5→6): ${p} & ${state.acc} → CARRY=${carry}`;
+      g3.textContent = `③ 异或门(脚1,2→3): ${p} ^ ${state.acc} → SUM=${sum}`;
+      g1.className = 'xc-row' + (state.focusMode === 'mul' ? ' lit' : (state.focusMode !== 'all' ? ' dim' : ''));
+      g2.className = 'xc-row' + (state.focusMode === 'carry' ? ' lit' : (state.focusMode !== 'all' ? ' dim' : ''));
+      g3.className = 'xc-row' + (state.focusMode === 'sum' ? ' lit' : (state.focusMode !== 'all' ? ' dim' : ''));
+      xrayU1.style.opacity = (state.focusMode === 'sum') ? '0.35' : '1';
+      xrayU2.style.opacity = (state.focusMode === 'mul' || state.focusMode === 'carry') ? '0.35' : '1';
+
+      for (const wb of WIRE_BADGES) {
+        const dim = focusSet && !focusSet.has(wb.net);
+        wb.el.className = 'wire-pill' + (dim ? ' dim' : '');
       }
     }
 
@@ -917,6 +1043,21 @@
     document.getElementById('btn-sw-x').onclick = () => { state.x ^= 1; playClick(state.x ? 780 : 540); syncUIAndBoard(); };
     document.getElementById('btn-sw-w').onclick = () => { state.w ^= 1; playClick(state.w ? 780 : 540); syncUIAndBoard(); };
     document.getElementById('btn-sw-acc').onclick = () => { state.acc ^= 1; playClick(state.acc ? 780 : 540); syncUIAndBoard(); };
+    document.getElementById('btn-xray').onclick = (e) => {
+      state.xray = !state.xray;
+      e.currentTarget.classList.toggle('active', state.xray);
+      syncUIAndBoard();
+    };
+    const focusBtns = { all: 'btn-f-all', mul: 'btn-f-mul', carry: 'btn-f-carry', sum: 'btn-f-sum' };
+    Object.entries(focusBtns).forEach(([mode, id]) => {
+      document.getElementById(id).onclick = () => {
+        state.focusMode = mode;
+        if (!state.xray) { state.xray = true; document.getElementById('btn-xray').classList.add('active'); }
+        Object.entries(focusBtns).forEach(([m, bid]) => document.getElementById(bid).classList.toggle('active', m === mode));
+        playClick(640, 0.03);
+        syncUIAndBoard();
+      };
+    });
     document.getElementById('btn-traces').onclick = (e) => {
       state.highlightTraces = !state.highlightTraces;
       e.currentTarget.classList.toggle('active', state.highlightTraces);
@@ -968,6 +1109,20 @@
         const idx = Math.min(Math.floor(scaled), segs - 1);
         const frac = scaled - idx;
         orb.mesh.position.lerpVectors(orb.pts[idx], orb.pts[idx + 1], frac);
+      }
+
+      // 投影 X光芯片内部标签与 6 根信号线名字到屏幕坐标
+      if (state.xray) {
+        const proj = (v3, el) => {
+          const p = v3.clone().project(camera);
+          if (p.z > 1) { el.style.display = 'none'; return; }
+          el.style.display = '';
+          el.style.left = ((p.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+          el.style.top = ((-p.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+        };
+        proj(new THREE.Vector3(toX(1350), topY + 3.2, toZ(920)), xrayU1);
+        proj(new THREE.Vector3(toX(1920), topY + 3.2, toZ(920)), xrayU2);
+        for (const wb of WIRE_BADGES) proj(wb.pos, wb.el);
       }
 
       renderer.render(scene, camera);

@@ -34,6 +34,9 @@
 ### A 线：AI 模型内核拆解（并与芯片 v1.0 联动实测）
 - [x] 感知机与梯度下降直觉 + 现代大模型核心：**Transformer（Self-Attention、KV Cache、量化）** — `act2_ai_and_fullstack/01_ai_internals/index.html`
 - [x] 真机实测本地 INT4 量化大模型（Ollama + Qwen2.5-3B Q4_K_M 在 RTX 5060 8GB 显存 92 字/秒实跑 + 显存遥测）
+- [x] **路线 A 硬核实战：在 RTX 5060 上用真实 PyTorch 从 0 亲手训练微型 GPT** — `act2_ai_and_fullstack/03_train_mini_gpt/ch_agi_gpt.py`
+  - 4 层 4 头 Transformer（2.19M 参数），在 RTX 5060（PyTorch `2.11.0+cu128`）上仅用 **22.0s** 完成 1200 步梯度下降，Loss 从 `7.084`（纯乱码）降至 `0.038`（流畅续写唐诗）
+  - 实测真机 **KV Cache** 提速（`444.2 → 558.6 字/秒`，`1.26x` @ 90 tokens）与亲手 **FP32 → FP16 → INT8 量化**（`8.34MB → 2.09MB`，体积狂省 75%，平均还原误差仅 `0.00913`）
 
 ### B 线：顶级大模型深度驾驭（Gemini / GPT / 本地 Ollama）
 - [x] 结构化 Prompt 工程（精准答疑防幻觉引用、一键出模拟题、考前浓缩提纲）+ 流式 SSE 推理

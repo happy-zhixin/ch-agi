@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ch AGI · 从 1 个与非门到真实 AI 全栈工程</title>
+  <style>
+    :root {
+      --bg: #070c14;
+      --card: #0f172a;
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --green: #22c55e;
+      --gold: #facc15;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 50% 0%, #17253d 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      min-height: 100vh;
+      padding: 36px 18px 60px;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; }
+    .hero { text-align: center; margin-bottom: 36px; }
+    .hero-badge {
+      display: inline-block; font-size: 12px; font-weight: 700;
+      padding: 4px 12px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16); color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4); margin-bottom: 12px;
+    }
+    .hero h1 { font-size: 32px; font-weight: 900; letter-spacing: 0.4px; }
+    .hero p { max-width: 680px; margin: 10px auto 0; font-size: 14.5px; color: var(--muted); line-height: 1.7; }
+
+    .sec-title {
+      font-size: 17px; font-weight: 800; margin: 28px 0 14px;
+      display: flex; align-items: center; gap: 8px;
+      border-left: 4px solid var(--cyan); padding-left: 10px;
+    }
+    .sec-title.act2 { border-left-color: var(--gold); }
+
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      text-decoration: none; color: var(--text);
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px;
+      transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--cyan);
+      box-shadow: 0 12px 28px rgba(56, 189, 248, 0.16);
+    }
+    .card.featured {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: linear-gradient(160deg, rgba(16, 48, 36, 0.55), var(--card));
+    }
+    .card.featured:hover {
+      border-color: var(--green);
+      box-shadow: 0 12px 28px rgba(34, 197, 94, 0.22);
+    }
+    .c-tag {
+      font-size: 11px; font-weight: 700; color: var(--cyan); margin-bottom: 6px;
+    }
+    .card.featured .c-tag { color: #4ade80; }
+    .card h3 { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+    .card p { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+    .c-foot {
+      margin-top: 14px; font-size: 12px; font-weight: 700; color: #7dd3fc;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    footer {
+      text-align: center; margin-top: 48px; font-size: 12.5px; color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div class="hero-badge">⚡ Ch AGI · AI 软硬贯通全栈实战作品集</div>
+      <h1>从 1 个与非门，到真实 AI 芯片与全栈应用</h1>
+      <p>不背概念、不留黑盒：亲手搭出 MAC 逻辑电路 → 跑通真实 Verilog 硬件波形 → 在嘉立创 EDA 专业版手工布线并投板实体 PCB → 贯通 Transformer 大模型内核与真实 RAG AI 应用。</p>
+    </section>
+
+    <h2 class="sec-title">第一幕 · 真实硬件与 3D 数字孪生（重点推荐）</h2>
+    <div class="grid">
+      <a class="card featured" href="./act1_chip_sim/06_jlcpcb_hardware_board/board_3d.html">
+        <div>
+          <div class="c-tag">⭐ 1:1 真实流片 PCB 数字孪生</div>
+          <h3>Ch AGI · 1-Bit MAC v1.0 3D 交互板</h3>
+          <p>按嘉立创实投 70×45mm 双层 PCB 1:1 复刻，支持 X 光透视芯片内部 3 个逻辑门、分步高亮 6 根信号线、拨开关亮灯及 360° 翻转看底层过孔。</p>
+        </div>
+        <div class="c-foot"><span>进入 3D 交互板 →</span><span>DRC 0 错实板</span></div>
+      </a>
+
+      <a class="card featured" href="./act1_chip_sim/06_jlcpcb_hardware_board/systolic_3d.html">
+        <div>
+          <div class="c-tag">🍎🍌 4 块真实 PCB 互联</div>
+          <h3>2×2 苹果香蕉 3D PCB 脉动阵列</h3>
+          <p>把 4 块绿板用 3D 排线焊成田字格：横线传水果数(X)，竖线掉账单(ACC)，4 拍跑出完整矩阵 [[8,9],[9,7]]。</p>
+        </div>
+        <div class="c-foot"><span>启动 3D 脉动流 →</span><span>支持单客追踪</span></div>
+      </a>
+
+      <a class="card" href="./act1_chip_sim/01_logic_and_mac/sandbox_b/index.html">
+        <div>
+          <div class="c-tag">LAB 01 · 从 0 造芯片</div>
+          <h3>亲手连线造芯片（6 关通关）</h3>
+          <p>只用与非门（NAND）亲手连出 NOT → AND → OR → XOR → 半加器 → 1-Bit MAC AI 细胞。</p>
+        </div>
+        <div class="c-foot"><span>打开实验室 →</span><span>6 关</span></div>
+      </a>
+
+      <a class="card" href="./act1_chip_sim/02_memory_and_clock/index.html">
+        <div>
+          <div class="c-tag">LAB 02 · 存算瓶颈</div>
+          <h3>时钟、寄存器与 DRAM 内存墙</h3>
+          <p>对比片外 DRAM 搬运 vs 片上 SRAM 权重复用（“盐”），亲眼实测提速 3.8 倍、省电 81%。</p>
+        </div>
+        <div class="c-foot"><span>打开实验室 →</span><span>3 步核心</span></div>
+      </a>
+
+      <a class="card" href="./act1_chip_sim/03_mini_tpu/index.html">
+        <div>
+          <div class="c-tag">LAB 03 · Google TPU 核心</div>
+          <h3>2×2 Mini-TPU 脉动阵列与指令集</h3>
+          <p>权重驻留 LOAD_W、苹果香蕉超市动画讲解、4 行 ISA 指令集跑通 MATMUL + RELU。</p>
+        </div>
+        <div class="c-foot"><span>打开实验室 →</span><span>3 步核心</span></div>
+      </a>
+
+      <a class="card" href="./act1_chip_sim/04_real_chip_tapeout/index.html">
+        <div>
+          <div class="c-tag">LAB 04 · 真实流片</div>
+          <h3>6 步芯片流片动画 + 4×4 图像识别</h3>
+          <p>Verilog → 门级网表 → GDSII 版图 → EUV 光刻 → CoWoS 封装，并实跑 64 次 MAC 识别手绘像素图。</p>
+        </div>
+        <div class="c-foot"><span>打开实验室 →</span><span>含真实 RTL</span></div>
+      </a>
+    </div>
+
+    <h2 class="sec-title act2">第二幕 · AI 大模型内核与全栈工程</h2>
+    <div class="grid">
+      <a class="card" href="./act2_ai_and_fullstack/01_ai_internals/index.html">
+        <div>
+          <div class="c-tag">ACT 2 · LAB 01</div>
+          <h3>AI 大模型内核实验室</h3>
+          <p>梯度下降蒙眼下山调权重、Transformer Self-Attention 自注意力、KV Cache 与 INT4 量化突破内存墙。</p>
+        </div>
+        <div class="c-foot"><span>打开实验室 →</span><span>3 步贯通</span></div>
+      </a>
+    </div>
+
+    <footer>Built from scratch by happy-zhixin · Ch AGI Learning Journey</footer>
+  </div>
+</body>
+</html>
